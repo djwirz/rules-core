@@ -35,9 +35,31 @@ tests, not by a player.
 
 **The wheel.** About 360 KB compressed for one platform (about 920 KB for the library inside).
 
+## Measured in slice 6
+
+**The property file through the core.** About 5.5 minutes on an Intel Mac (a 1.4 GHz laptop),
+about 1 minute on the GitHub runner. The earlier slice 5 estimate for the whole job in crapless
+("about eight minutes") was made before it ran; the `core` job took about 1 minute 20 seconds in
+CI: the whole suite with the property file, 1329 passed in about 61 seconds, then the
+differential run, 162,445 comparisons, all identical.
+
+**What the server pays for the core**, from crapless's own code on the same laptop (not on Render,
+whose free instance has a fraction of a CPU, so expect worse):
+
+| | Python engine | through the core |
+|---|---|---|
+| one call | about 23 microseconds | about 350 microseconds |
+| replaying a room of about 2,000 actions on restart | about 46 ms | about 0.7 s (in a thread) |
+| building one broadcast to six seats (about 20 `spot_options` each) | about 1.8 ms | about 15 ms (on the event loop) |
+
+The core is not slower at the rules; the cost is writing the whole table as JSON for every call
+and reading it back, which is the text boundary chosen on purpose (spec §5). For play this is
+small, but the broadcast figure is the one to watch on Render, and it is not yet measured there.
+If it shows, the remedy is fewer `spot_options` calls per view, not dropping the core.
+
 ## Not measured yet
 
-- The property file through the core (run by hand; see the slice 5 pull request for its time).
-- A restart replay of a long room (spec §14, item 3). Slice 6.
 - The `.wasm` size and its load time on a phone. Slice 8.
-- Anything on Render. The free tier's build limits for the wheel path are not confirmed.
+- Anything on Render: its CPU architecture, whether its build reaches github.com, its free build
+  minutes, the three timings above on its free instance. Stage 1 of the slice 6 trial is the test.
+- The core on a phone, in a played table (slice 6's last condition).
