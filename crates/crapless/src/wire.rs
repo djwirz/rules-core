@@ -176,7 +176,6 @@ pub fn settings_from_value(value: &Value) -> Result<Settings, Refusal> {
         )?,
         int(field(fields, "starting_bankroll")?, "starting_bankroll")?,
     )
-    .map_err(Refusal::malformed)
 }
 
 // State
@@ -238,7 +237,14 @@ pub fn state_from_value(value: &Value) -> Result<TableState, Refusal> {
             "working",
         ],
     )?;
-    let settings = settings_from_value(field(fields, "settings")?)?;
+    // Bad settings inside a state mean the state is not well formed (ADR 0005).
+    let settings =
+        settings_from_value(field(fields, "settings")?).map_err(|refusal| match refusal {
+            Refusal::BadSettings(reason) => {
+                Refusal::malformed(format!("the state holds bad settings: {reason}"))
+            }
+            other => other,
+        })?;
 
     let mut seats = Vec::new();
     for item in array(field(fields, "seats")?, "seats")? {
@@ -260,6 +266,9 @@ pub fn state_from_value(value: &Value) -> Result<TableState, Refusal> {
         Value::Null => None,
         other => Some(string(other, "the shooter")?.to_owned()),
     };
+    if shooter.as_deref().is_some_and(|s| !seated(s)) {
+        return Err(Refusal::malformed("the shooter has no seat"));
+    }
     let point = opt_int(field(fields, "point")?, "the point")?;
     if point.is_some_and(|p| !POINT_NUMBERS.contains(&p)) {
         return Err(Refusal::malformed(

@@ -1,7 +1,8 @@
 Copied from crapless (tests/golden/) by scripts/sync_conformance.sh. Never edited by hand.
 source: git@github.com:djwirz/crapless
-commit: d7c58478b54ee01f5c7bbc567251aaacd561c633
+commit: 43aa50da2322a6a667a12300c3a45359d38fbef6
 files:
+59c7801f89b1e40395db2a5c66c96767dfb41a38789b1b9f5ccfad3700d33187  malformed.json
 e6b3bbda5292d324f4307f08def635cd105b0adee486b739cbc5c9eae86708da  scenarios/come-bets.json
 fbdc003e70e6dd56d36e2e85152862914f3a88932dd9e821b90222c9f2c45f72  scenarios/come-odds-off-the-come-out.json
 a86446ccf9c19396fbc8de8d0ac8fbbba461939879a4867aa543105319441497  scenarios/come-odds-on-the-come-out.json

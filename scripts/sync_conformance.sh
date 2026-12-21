@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copy the golden scenarios and traces from a crapless checkout into conformance/, and write
+# Copy the golden scenarios and traces, and the malformed-input list, from a crapless checkout into conformance/, and write
 # conformance/PROVENANCE (commit and a SHA-256 per file). Never edit conformance/ by hand.
 #
 #   scripts/sync_conformance.sh <crapless-checkout> <commit>   copy, then write PROVENANCE
@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 dest="$here/conformance"
 
 hashes() {
-  (cd "$dest" && find scenarios traces -type f -name '*.json' | LC_ALL=C sort | while read -r f; do
+  (cd "$dest" && { find scenarios traces -type f -name '*.json'; echo malformed.json; } | LC_ALL=C sort | while read -r f; do
     printf '%s  %s\n' "$(shasum -a 256 "$f" | cut -d' ' -f1)" "$f"
   done)
 }
@@ -38,6 +38,7 @@ rm -rf "$dest/scenarios" "$dest/traces"
 mkdir -p "$dest/scenarios" "$dest/traces"
 cp "$src"/tests/golden/scenarios/*.json "$dest/scenarios/"
 cp "$src"/tests/golden/traces/*.json "$dest/traces/"
+cp "$src"/tests/golden/malformed.json "$dest/malformed.json"
 {
   echo "Copied from crapless (tests/golden/) by scripts/sync_conformance.sh. Never edited by hand."
   echo "source: $(git -C "$src" remote get-url origin | sed 's#\.git$##')"
