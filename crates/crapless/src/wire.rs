@@ -8,6 +8,7 @@ use crate::actions::{Action, Loose};
 use crate::json::Value;
 use crate::model::{Bet, BetKind, POINT_NUMBERS, Refusal, Seat, TableState};
 use crate::settings::{Settings, ratio};
+use crate::spots::SpotOptions;
 
 type Fields = BTreeMap<String, Value>;
 
@@ -387,4 +388,14 @@ pub fn action_from_value(value: &Value) -> Result<Action, Refusal> {
         }
         other => Err(Refusal::malformed(format!("unknown action type {other:?}"))),
     }
+}
+
+pub fn spot_options_to_value(options: &SpotOptions) -> Value {
+    Value::obj([
+        ("amount", Value::int(options.amount)),
+        ("step", Value::int(options.step)),
+        ("low", Value::opt_int(options.low)),
+        ("high", Value::opt_int(options.high)),
+        ("removable", Value::Bool(options.removable)),
+    ])
 }

@@ -1,8 +1,8 @@
 //! Crapless rules core: a port of the Python engine, held to it by golden traces.
 //! Pure: no I/O, no clock, no randomness, no global state. The caller rolls the dice.
 //!
-//! Slice 3 has the first two boundary functions, `new_game_json` and `apply_json`.
-//! `spot_options_json` and `smallest_bet_json` come in slice 4.
+//! The four boundary functions (docs/spec.md §5): `new_game_json`, `apply_json`,
+//! `spot_options_json` and `smallest_bet_json`.
 #![forbid(unsafe_code)]
 #![cfg_attr(
     not(test),
@@ -67,6 +67,30 @@ pub fn apply_json(state: &str, action: &str) -> String {
                 Value::Arr(events.iter().map(events::Event::to_value).collect()),
             ),
         ])))
+    };
+    run().unwrap_or_else(|refusal| refusal_text(&refusal))
+}
+
+/// What a player may do with one spot: `{"ok": true, "options": {…}}` or a refusal.
+pub fn spot_options_json(state: &str, player: &str, bet: &str) -> String {
+    let run = || -> Result<String, Refusal> {
+        let table = wire::state_from_value(&parse(state)?)?;
+        let bet = wire::bet_from_value(&parse(bet)?)?;
+        let options = spots::spot_options(&table, player, &bet)?;
+        Ok(write(&Value::obj([
+            ("ok", Value::Bool(true)),
+            ("options", wire::spot_options_to_value(&options)),
+        ])))
+    };
+    run().unwrap_or_else(|refusal| refusal_text(&refusal))
+}
+
+/// The least this player may put on any spot before multiples, as an integer; a refusal object
+/// for a state that is not well formed. A player with no seat gets the table minimum.
+pub fn smallest_bet_json(state: &str, player: &str) -> String {
+    let run = || -> Result<String, Refusal> {
+        let table = wire::state_from_value(&parse(state)?)?;
+        Ok(spots::smallest_bet(&table, player).to_string())
     };
     run().unwrap_or_else(|refusal| refusal_text(&refusal))
 }
