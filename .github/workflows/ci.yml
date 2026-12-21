@@ -30,6 +30,8 @@ jobs:
           persist-credentials: false
       - name: Install the pinned toolchain
         run: rustup show active-toolchain || rustup toolchain install
+      - name: conformance/ is what PROVENANCE says (copied, never edited)
+        run: scripts/sync_conformance.sh --check
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
@@ -51,7 +53,7 @@ jobs:
           .ci-venv/bin/pip install "maturin>=1.16,<2"
           .ci-venv/bin/maturin build -m bindings/python/Cargo.toml --release -o wheels
           .ci-venv/bin/pip install wheels/*.whl
-          .ci-venv/bin/python -c "import crapless_core; print(crapless_core.new_game_json())"
+          .ci-venv/bin/python -c "import json, crapless_core; s = json.load(open('conformance/scenarios/shooter-turn.json'))['settings']; print(crapless_core.new_game_json(json.dumps(s)))"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel
