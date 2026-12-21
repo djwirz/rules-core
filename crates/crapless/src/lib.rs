@@ -31,6 +31,7 @@ fn refusal_text(refusal: &Refusal) -> String {
     let (code, reason) = match refusal {
         Refusal::Rule(rejected) => (rejected.code.code(), rejected.reason.as_str()),
         Refusal::Malformed(reason) => ("malformed", reason.as_str()),
+        Refusal::BadSettings(reason) => ("bad_settings", reason.as_str()),
     };
     write(&Value::obj([
         ("ok", Value::Bool(false)),

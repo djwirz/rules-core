@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::POINT_NUMBERS;
+use crate::model::{POINT_NUMBERS, Refusal};
 
 /// Chip amounts and limits at most this (ADR 0004), so that the sums the rules make fit.
 pub const MAX_CHIPS: i64 = 1_000_000_000;
@@ -67,7 +67,8 @@ fn gcd(a: i128, b: i128) -> i128 {
 }
 
 impl Settings {
-    /// The checks of the oracle's `Settings.__post_init__`, in its order, plus the chip bound.
+    /// The chip bound first (a number outside it is `malformed`), then the checks of the
+    /// oracle's `Settings.__post_init__` in its order (a failure is `bad_settings`).
     pub fn new(
         min_bet: i64,
         pedantic_place_min: i64,
@@ -76,34 +77,7 @@ impl Settings {
         place_pays: BTreeMap<i64, (i64, i64)>,
         come_odds_on_come_out: bool,
         starting_bankroll: i64,
-    ) -> Result<Settings, String> {
-        if !(1 <= min_bet && min_bet <= max_bet) {
-            return Err("limits must satisfy 1 <= min_bet <= max_bet".to_owned());
-        }
-        if !(1 <= pedantic_place_min && pedantic_place_min <= min_bet) {
-            return Err("pedantic_place_min must satisfy 1 <= it <= min_bet".to_owned());
-        }
-        if odds_multiple < 0 {
-            return Err("odds_multiple cannot be negative".to_owned());
-        }
-        if starting_bankroll < 1 {
-            return Err("starting_bankroll must be at least 1".to_owned());
-        }
-        let numbers: Vec<i64> = place_pays.keys().copied().collect();
-        if numbers != POINT_NUMBERS {
-            return Err("place_pays needs a ratio for each of the ten numbers".to_owned());
-        }
-        for (number, (top, unit)) in &place_pays {
-            if *top <= 0 || *unit <= 0 {
-                return Err(format!("place pay for {number} must be positive"));
-            }
-            // The first multiple of the unit at or above the minimum must still be allowed.
-            let unit = i128::from(*unit);
-            let first = (i128::from(min_bet) + unit - 1) / unit * unit;
-            if first > i128::from(max_bet) {
-                return Err(format!("no Place {number} bet fits the limits"));
-            }
-        }
+    ) -> Result<Settings, Refusal> {
         for (name, value) in [
             ("min_bet", min_bet),
             ("pedantic_place_min", pedantic_place_min),
@@ -112,7 +86,48 @@ impl Settings {
             ("starting_bankroll", starting_bankroll),
         ] {
             if value > MAX_CHIPS {
-                return Err(format!("{name} is above {MAX_CHIPS}"));
+                return Err(Refusal::malformed(format!("{name} is above {MAX_CHIPS}")));
+            }
+        }
+        if !(1 <= min_bet && min_bet <= max_bet) {
+            return Err(Refusal::bad_settings(
+                "limits must satisfy 1 <= min_bet <= max_bet".to_owned(),
+            ));
+        }
+        if !(1 <= pedantic_place_min && pedantic_place_min <= min_bet) {
+            return Err(Refusal::bad_settings(
+                "pedantic_place_min must satisfy 1 <= it <= min_bet".to_owned(),
+            ));
+        }
+        if odds_multiple < 0 {
+            return Err(Refusal::bad_settings(
+                "odds_multiple cannot be negative".to_owned(),
+            ));
+        }
+        if starting_bankroll < 1 {
+            return Err(Refusal::bad_settings(
+                "starting_bankroll must be at least 1".to_owned(),
+            ));
+        }
+        let numbers: Vec<i64> = place_pays.keys().copied().collect();
+        if numbers != POINT_NUMBERS {
+            return Err(Refusal::bad_settings(
+                "place_pays needs a ratio for each of the ten numbers".to_owned(),
+            ));
+        }
+        for (number, (top, unit)) in &place_pays {
+            if *top <= 0 || *unit <= 0 {
+                return Err(Refusal::bad_settings(format!(
+                    "place pay for {number} must be positive"
+                )));
+            }
+            // The first multiple of the unit at or above the minimum must still be allowed.
+            let unit = i128::from(*unit);
+            let first = (i128::from(min_bet) + unit - 1) / unit * unit;
+            if first > i128::from(max_bet) {
+                return Err(Refusal::bad_settings(format!(
+                    "no Place {number} bet fits the limits"
+                )));
             }
         }
         Ok(Settings {
@@ -158,8 +173,19 @@ mod tests {
         let defaults = Settings::standard();
         assert_eq!(defaults.place_pays.len(), 10);
         let bad = Settings::new(5, 4, 4, 3, defaults.place_pays.clone(), false, 1000);
-        assert!(bad.is_err());
-        let huge = Settings::new(5, 4, 2_000_000_000, 3, defaults.place_pays, false, 1000);
-        assert!(huge.is_err());
+        assert!(matches!(bad, Err(Refusal::BadSettings(_))));
+        let huge = Settings::new(
+            5,
+            4,
+            2_000_000_000,
+            3,
+            defaults.place_pays.clone(),
+            false,
+            1000,
+        );
+        assert!(matches!(huge, Err(Refusal::Malformed(_))));
+        // Bounds come first: this breaks both, and is `malformed`.
+        let both = Settings::new(2_000_000_000, 4, 5, 3, defaults.place_pays, false, 1000);
+        assert!(matches!(both, Err(Refusal::Malformed(_))));
     }
 }

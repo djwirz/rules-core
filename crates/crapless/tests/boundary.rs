@@ -131,16 +131,11 @@ fn input_that_is_not_the_right_shape_is_malformed() {
 }
 
 #[test]
-fn bad_settings_are_malformed_until_the_boundary_amendment() {
-    for settings in [
-        "",
-        "{}",
-        "[]",
-        "5",
-        &SETTINGS.replace("\"min_bet\": 5", "\"min_bet\": 600"),
-    ] {
-        let out = new_game_json(settings);
-        assert_eq!(code(&out), "malformed", "{settings}");
+fn settings_that_break_a_limit_are_bad_settings_and_the_rest_are_malformed() {
+    let too_low_a_maximum = SETTINGS.replace("\"min_bet\": 5", "\"min_bet\": 600");
+    assert_eq!(code(&new_game_json(&too_low_a_maximum)), "bad_settings");
+    for settings in ["", "{}", "[]", "5"] {
+        assert_eq!(code(&new_game_json(settings)), "malformed", "{settings}");
     }
 }
 

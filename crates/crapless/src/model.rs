@@ -250,6 +250,10 @@ pub enum Refusal {
     /// Spec §6 and ADR 0004: not valid JSON, the wrong shape, a number out of range, an
     /// overflow. Never a panic.
     Malformed(String),
+    /// Settings that parse and are within bounds but break a limit the oracle's `Settings`
+    /// checks. Only `new_game_json` answers with it (ADR 0005); inside a state they are
+    /// `Malformed`.
+    BadSettings(String),
 }
 
 impl Refusal {
@@ -262,6 +266,10 @@ impl Refusal {
 
     pub fn malformed(reason: impl Into<String>) -> Refusal {
         Refusal::Malformed(reason.into())
+    }
+
+    pub fn bad_settings(reason: impl Into<String>) -> Refusal {
+        Refusal::BadSettings(reason.into())
     }
 }
 
