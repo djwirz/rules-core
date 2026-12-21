@@ -7,7 +7,7 @@ publish = false
 
 [lib]
 name = "crapless_core"
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 crapless = { path = "../../crates/crapless" }
