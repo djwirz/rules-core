@@ -153,3 +153,57 @@ pub fn check_amount(
     }
     Ok(())
 }
+
+/// What a caller may do with one spot (oracle `SpotOptions`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpotOptions {
+    /// The chips there now.
+    pub amount: i64,
+    /// A bet here must be a multiple of this to pay out evenly.
+    pub step: i64,
+    /// The smallest total that can be set now. `None` if the spot cannot be bet.
+    pub low: Option<i64>,
+    /// The largest, allowing for the table limit and the player's bankroll.
+    pub high: Option<i64>,
+    /// Whether the chips there can be taken down.
+    pub removable: bool,
+}
+
+/// Whether chips may be put on this spot now. A rule's refusal is `false`; anything else (a
+/// state that does not hang together) is passed up.
+fn is_open(state: &TableState, player: &str, bet: &Bet) -> Result<bool, Refusal> {
+    match check_open(state, player, bet) {
+        Ok(()) => Ok(true),
+        Err(Refusal::Rule(_)) => Ok(false),
+        Err(other) => Err(other),
+    }
+}
+
+pub fn spot_options(state: &TableState, player: &str, bet: &Bet) -> Result<SpotOptions, Refusal> {
+    let seat = state
+        .seat(player)
+        .ok_or_else(|| Refusal::rule(Rejection::NotSeated, "You are not at this table."))?;
+    let current = state.bet(player, bet);
+    let locked = current != 0 && is_locked(state, bet);
+    let step = step_of(state, bet)?;
+    let (mut low, mut high) = (None, None);
+    if !locked && is_open(state, player, bet)? {
+        let (least, most) = table_bounds(state, player, bet)?;
+        // Python's floor division, in a width that cannot overflow here.
+        let (step, least, most) = (i128::from(step), i128::from(least), i128::from(most));
+        let held = i128::from(current) + i128::from(seat.bankroll);
+        let first = -((-least).div_euclid(step)) * step;
+        let last = most.min(held).div_euclid(step) * step;
+        if first <= last {
+            low = Some(i64::try_from(first).map_err(|_| Refusal::malformed("a bound overflowed"))?);
+            high = Some(i64::try_from(last).map_err(|_| Refusal::malformed("a bound overflowed"))?);
+        }
+    }
+    Ok(SpotOptions {
+        amount: current,
+        step,
+        low,
+        high,
+        removable: current != 0 && !locked,
+    })
+}
