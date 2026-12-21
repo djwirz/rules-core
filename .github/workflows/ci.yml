@@ -21,4 +21,38 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: "false"
-# The Rust jobs (fmt, clippy, test, the Python wheel) arrive with the first crate (docs/spec.md §12).
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: The core builds for WebAssembly (std only)
+        run: cargo check -p crapless --target wasm32-unknown-unknown
+
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Build the abi3 wheel and import it
+        run: |
+          python -m venv .ci-venv
+          .ci-venv/bin/pip install "maturin>=1.16,<2"
+          .ci-venv/bin/maturin build -m bindings/python/Cargo.toml --release -o wheels
+          .ci-venv/bin/pip install wheels/*.whl
+          .ci-venv/bin/python -c "import crapless_core; print(crapless_core.new_game_json())"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheel
+          path: wheels/*.whl
