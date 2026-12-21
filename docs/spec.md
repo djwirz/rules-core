@@ -94,7 +94,7 @@ The oracle's tests are the conformance suite; this repo runs them rather than re
 5. **Malformed input.** A fuzz-style test feeds the boundary garbage (truncated JSON, wrong types, huge numbers, unicode seat ids, duplicate keys) and requires `malformed`, never a panic. `cargo-fuzz` is optional and cuttable.
 6. **Traces are regenerated in crapless, not here,** until the Python engine is deleted (`scripts/golden_export.py` is the exporter). A script here, `scripts/sync_conformance.sh`, copies the files from a crapless checkout, writes `PROVENANCE` (crapless commit, file hashes) and fails CI if the files differ from it. After slice 7 this repo owns them, regenerated from the Rust core by an exporter written then, and the final Python traces are committed before the deletion.
 
-## 11. Shipping to the server (not confirmed)
+## 11. Shipping to the server (decided in ADR 0003; the Render step is not yet proven)
 Crapless's Render build today is `uv sync --locked --no-dev`, with no Rust. The binding is a compiled extension, so it must reach Render somehow. **Unverified, to settle in slice 2 (an ADR) by reading current Render and maturin docs, not from memory:**
 
 | Option | What it takes | Concern |
@@ -128,7 +128,7 @@ The crapless invariants (spec §5 there) must hold **through the core**: the ser
 - **Rollback.** Until slice 7, a switch returns crapless to the Python engine. After slice 7 the previous release is the way back, so slice 7 waits until the core has run in production for a while.
 
 ## 14. Open points
-- **Reason texts.** Does the core return the sentence (the boundary assumes yes) or only the code, with the server mapping codes to text? Recommendation: the core returns it, byte-identical to the oracle's, so the Python server and a future page show the same words; golden traces still compare only `code`, so the suite adds an exact-reason check on the refusals scenario. Decided in ADR 0004 or earlier. Euchre's reasons would then also live here.
+- **Reason texts.** Does the core return the sentence (the boundary assumes yes) or only the code, with the server mapping codes to text? Recommendation: the core returns it, byte-identical to the oracle's, so the Python server and a future page show the same words; golden traces still compare only `code`, so the suite adds an exact-reason check on the refusals scenario. Decided in ADR 0004: the core returns the sentence. Euchre's reasons would then also live here.
 - **`view` and `legal`.** Barely testable with crapless (no hidden information). Moving them into the core is a real change to the server; left for euchre.
 - **Where euchre's core lives.** One workspace, or a second repo sharing a `core-common` crate. Decided when euchre starts; nothing here blocks either.
 - **Rust property-test and fuzz tooling, PyO3 and wasm-bindgen specifics.** Named from memory; check current docs first (§11, slice 2).
