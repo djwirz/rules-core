@@ -1,9 +1,10 @@
-//! Throwaway binding for slice 2. Real functions arrive in slice 5.
+//! Throwaway binding for slice 3: one function, to keep the path to Python proven.
+//! The four-function binding, with a `catch_unwind` at the boundary, is slice 5.
 use pyo3::prelude::*;
 
 #[pyfunction]
-fn new_game_json() -> String {
-    crapless::hello_json()
+fn new_game_json(settings: &str) -> String {
+    crapless::new_game_json(settings)
 }
 
 #[pymodule]
