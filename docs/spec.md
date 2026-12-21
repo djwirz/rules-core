@@ -51,7 +51,7 @@ These two codes are new: the boundary today has fifteen. Adding them is an **ame
 ## 7. Numbers
 Python integers have no bound; Rust's do. So the core states one.
 - **Every integer on the boundary is an `i64` and must also lie within ±(2^53 − 1)** (JavaScript's safe range, so the same text works in the browser). Outside it, `malformed`.
-- **Settings limits are far smaller in practice.** Recommended further bound, to be fixed in ADR 0003 (§12): chips amounts and limits at most 10^9, so that `amount × numerator` for the largest place pay (11/2) and a sum of every bet at a table cannot overflow `i64`. The core uses checked arithmetic everywhere and treats an overflow it cannot prove away as `malformed`, never wraps, never panics.
+- **Settings limits are far smaller in practice.** Recommended further bound, to be fixed in ADR 0004 (§12): chips amounts and limits at most 10^9, so that `amount × numerator` for the largest place pay (11/2) and a sum of every bet at a table cannot overflow `i64`. The core uses checked arithmetic everywhere and treats an overflow it cannot prove away as `malformed`, never wraps, never panics.
 - **Ratios are exact.** Place pays and true odds are `[n, d]` pairs; the core never uses floating point (crapless ADR 0006: nothing is rounded).
 - **The house-edge file** solves each bet's edge with exact fractions. In Rust it uses an exact rational type or `i128` pairs; the choice is in slice 4 and does not touch the boundary.
 
