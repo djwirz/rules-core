@@ -3,9 +3,9 @@
 One rules core in Rust for Dan's card and dice games, with Python and WebAssembly bindings. Crapless is ported first, Chicago euchre second. Dan chose this on 2026-12-20 as deliberate, over-engineered portfolio work (crapless ADR 0011), so "fun first" and "don't add a tool to show a skill" do not govern it. Use they/them for Dan.
 
 ## Status
-Spec stage: nothing is built. Read `docs/spec.md` first. The oracle is the Python engine in the crapless repo (`~/projects/crapless`, `src/crapless/engine/`), and the core is done when crapless runs on it and the Python engine is gone.
+Slices 1 to 6 of `docs/spec.md` §12 are merged and `v0.1.0` is released (three wheels: macOS x86-64, macOS arm64, Linux x86-64, Python 3.14 abi3). Built: the crapless rules in Rust, the Python binding (`crapless_core`) and the golden-trace, house-edge and CI checks. Not built: WebAssembly in the page (slice 8; only a `wasm32` compile check runs), anything past crapless (Chicago euchre), and the Python engine is not deleted (slice 7). Crapless can run on the wheel behind `CRAPLESS_ENGINE`; whether it does in production is Dan's to say, not recorded here. Read `docs/spec.md` first. The oracle is the Python engine in the crapless repo (`~/projects/crapless`, `src/crapless/engine/`), and the core is done when crapless runs on it and the Python engine is gone.
 
-**Next:** see `docs/spec.md` §12 for the slices. Each is a pull request.
+**Next:** see `docs/spec.md` §12 for the remaining slices (7 and 8). Each is a pull request. Quote no speed benefit for the core: see "Speed" in the README and `docs/performance.md`.
 
 ## How we work
 - Pull requests only. Never push to `main`. Merged PRs are the project's record. (The first commit, the scaffolding, was the one exception, because an empty repo has no `main` to branch from.)
