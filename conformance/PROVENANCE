@@ -1,6 +1,6 @@
-Copied from crapless (tests/golden/) by scripts/sync_conformance.sh. Never edited by hand.
+The last golden files of crapless's Python engine (tests/golden/), copied before it was deleted (ADR 0008). Never edited by hand.
 source: git@github.com:djwirz/crapless
-commit: 43aa50da2322a6a667a12300c3a45359d38fbef6
+commit: d167d1abc2990cdb021e6e4ccd991cfcbe0812f3
 files:
 59c7801f89b1e40395db2a5c66c96767dfb41a38789b1b9f5ccfad3700d33187  malformed.json
 e6b3bbda5292d324f4307f08def635cd105b0adee486b739cbc5c9eae86708da  scenarios/come-bets.json

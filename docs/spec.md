@@ -21,12 +21,12 @@ Dan's table games (crapless craps now, Chicago euchre next) each have a working 
 ## 4. Scope: what the core is
 The core is crapless craps's rules engine, ported: the pure function `apply` over an immutable table, `spot_options` and `smallest_bet`, the event derivation, and the canonical JSON in and out. Everything that is today `src/crapless/engine/` in the crapless repo at commit `d7c5847` (about 1,300 lines of Python: model, settings, actions, apply, settle, spots, events, canonical).
 
-**The oracle is the rules.** `~/projects/crapless/docs/spec.md` §4 says how crapless plays and `src/crapless/engine/` does it. Where they and this core disagree, the oracle is right until the Python engine is deleted (slice 7); then the golden traces and the spec in this repo are. This repo restates no rule. It says how the port is held to the oracle.
+**What decides the rules.** The golden traces in `conformance/` and this spec. How a game plays is crapless's `docs/spec.md` §4. The Python engine was the oracle for the port and was deleted in slice 7 (ADR 0008); where this spec says "oracle" below, it means that engine.
 
 **Not in the core** (it stays in each game's server, Python): the per-seat `view` (what a seat is shown), the "can I roll, pass or refill" answers, request-id de-duplication, timers and the shooter-away rules, who is connected, display names and colours, tokens, the store and the log. ADR 0011 may later move some of these (`view`, `legal`) into the core with euchre, where hidden hands make `view` real; that is a later ADR (§14).
 
 ## 5. The boundary
-Four pure functions. Text in, text out (JSON), so a binding crosses once per call. This is [crapless `docs/core-boundary.md`](https://github.com/djwirz/crapless/blob/main/docs/core-boundary.md), which stands until the Python engine is deleted; this section is the copy this repo is held to, and a change to the boundary is an ADR in both repos while both exist.
+Four pure functions. Text in, text out (JSON), so a binding crosses once per call. The contract is [core-boundary.md](core-boundary.md); a change to it is an ADR here.
 
 | Function | Gives |
 |---|---|
@@ -35,7 +35,7 @@ Four pure functions. Text in, text out (JSON), so a binding crosses once per cal
 | `spot_options_json(state, player, bet)` | `{"ok": true, "options": {amount, step, low, high, removable}}` or a refusal |
 | `smallest_bet_json(state, player)` | an integer |
 
-- **State, action, settings, event shapes:** as in crapless `docs/events.md` and `src/crapless/engine/canonical.py` at the pinned commit. Eight actions (`join`, `leave`, `refill`, `set_pedantic`, `set_bet`, `set_working`, `pass_dice`, `roll`), eleven event types, `rules_version` 1. This repo vendors them (§8), so the shapes are fixed by the golden traces and `PROVENANCE`.
+- **State, action, settings, event shapes:** as in [events.md](events.md). Eight actions (`join`, `leave`, `refill`, `set_pedantic`, `set_bet`, `set_working`, `pass_dice`, `roll`), eleven event types, `rules_version` 1. The golden traces fix the shapes.
 - **Refusals** carry a `code` (one of fifteen: `not_seated`, `already_seated`, `stale_roll`, `not_shooter`, `no_one_to_pass_to`, `shooter_needs_pass_bet`, `bad_dice`, `bad_amount`, `not_now`, `locked`, `no_flat_bet`, `uneven_amount`, `below_minimum`, `above_maximum`, `not_enough_chips`) and a `reason`, the sentence shown to a player (crapless ADR 0008).
 - **Not a crash:** an amount or die that is not an integer (`5.0`, `"5"`, `true`, `null`) is `bad_amount` or `bad_dice`. A state or action that is not well formed (missing field, unknown field, unknown type) is a different case, §6.
 - **Settlements** are not on the boundary. A caller rebuilds them from the `bet_settled` events.
@@ -75,16 +75,18 @@ rules-core/
   bindings/
     python/             PyO3 + maturin; importable module `crapless_core` (four functions)
     wasm/               later (slice 8), wasm-bindgen
-  conformance/          copied from crapless; never edited by hand
+  conformance/          the golden traces; never edited by hand
     scenarios/ traces/ PROVENANCE
   docs/ spec.md adr/ case-study.md (later) performance.md (later)
   scripts/
 ```
 - The crate has no dependencies beyond a JSON reader and writer. Hand-writing the canonical writer is expected (§8's rules are not serde_json's defaults); the reader may be `serde_json`. Chosen in slice 3.
 - A game is a crate. Euchre becomes `crates/euchre/` and a binding module `euchre_core`, in this repo, sharing `core-common`. Whether it stays in one repo is revisited then.
-- The module a game loads is named for the game (`crapless_core`), so crapless's `CRAPLESS_CORE=crapless_core` switch works unchanged.
+- The module a game loads is named for the game (`crapless_core`).
 
 ## 10. Testing: the contract is the suite
+This section is how the port was proved. Since slice 7 the differential run is gone; the golden traces and malformed list run here, and crapless's rules, house-edge and property tests run against the released wheel.
+
 The oracle's tests are the conformance suite; this repo runs them rather than rewriting them.
 
 1. **Golden traces, in Rust (`cargo test`).** `conformance/` holds the 13 scenarios and traces from crapless (about 264 KB). A Rust runner builds the table, applies each action, and compares `result`, `code`, `events` and `state` with the trace **exactly**, text for text. A test fails if the set stops covering every `Rejection` code, event type, settlement outcome and bet kind, as crapless's does.
@@ -116,16 +118,16 @@ Slices 1–2 are in this repo, 3–4 mostly here, 5–7 touch both repos, 8 is l
 4. **`spot_options`, `smallest_bet` and the house edge (done; 4b cut).** Done when a Rust test reproduces every bet's exact edge from `apply` over all 36 dice, to the same fractions as the Python file. 4b (cuttable): the Rust property tests. Cut: the offered-equals-accepted invariant is walked over the golden scenarios instead, and the Hypothesis machine runs through the binding in slice 5.
 5. **The Python binding (rules-core half done: binding, wheel, release workflow; crapless's CI job and the differential run follow the first release).** `bindings/python`, the wheel in CI, and in crapless a CI job that runs the whole suite with `CRAPLESS_CORE=crapless_core`, property file included (by hand if too slow for CI; the reference core took about nine times longer through JSON, a native core is unmeasured). Done when the whole crapless suite passes through it and the differential run agrees.
 6. **Crapless uses it (done 2026-12-27; crapless ADR 0018 and 0019).** The server calls the binding in place of the Python engine, behind an environment switch that defaults to the core once proven; the Python engine still in the tree. Done when the live site runs on the core for a while with no `store_errors` and no rejected-differently report, and Dan has played a table on a phone. Met thinly: the site has run on the core since 2026-12-21, a week of its logs showed no `store_error` or server error, and the difference report is the shadow trial's, since `core` mode compares nothing. A phone table was played on 2026-12-27, but there was little play overall (crapless ADR 0019 has the counts).
-7. **Delete the Python engine** (the only irreversible step; its own PR in crapless). First: regenerate and commit the final golden traces; copy `conformance/` here with a new `PROVENANCE`; move `core-boundary.md` and `events.md` here as the contract; the exporter goes. Done when crapless runs on the core only and its suite still passes.
+7. **Delete the Python engine (done 2026-12-27; ADR 0008, crapless ADR 0020).** The only step with no switch back. The final golden traces, `core-boundary.md` and `events.md` are here; the exporter and the differential run are gone. Done when crapless runs on the core only and its suite still passes.
 8. **WebAssembly in the page** (roadmap step 6: legal moves, bot seats, a replay viewer). Its own spec when reached; the crate must already build for `wasm32-unknown-unknown` with `std` only (checked in CI from slice 3 so it does not rot).
 9. **Euchre** (its spec and ADRs, in its own repo first). It decides the shared envelope's second user, `view`, and whether this repo holds both games.
 
 ## 13. Invariants and failure modes
 The crapless invariants (spec §5 there) must hold **through the core**: the server decides; chips add up; each bet settles at most once; every bet pays what the rules table says; one shooter. The core adds:
-- **Same answers.** For every state and action in the conformance set, and every one the differential run finds, the core's text equals the oracle's. A difference is a bug in the port, or an ADR.
+- **Same answers.** For every state and action in the conformance set, the core's text equals the trace's. A change is a rules change: an ADR, new traces, and `rules_version` if old logs would replay differently.
 - **No panic escapes.** `#![forbid(unsafe_code)]` in the core crate; the binding may need `unsafe` only through PyO3's macros; a `catch_unwind` at the boundary turns a stray panic into `malformed` and a log line, as a last line of defence, not the plan.
-- **Failure modes.** The binding fails to import at startup → the server refuses to start. The core and the oracle disagree in production → today's store checks events at restart (crapless ADR 0012: a room that does not replay to its own events is frozen), which also catches a core change that alters old rooms; a rules change that alters outcomes raises `RULES_VERSION`. A wheel built for the wrong platform → the import error names it.
-- **Rollback.** Until slice 7, a switch returns crapless to the Python engine. After slice 7 the previous release is the way back, so slice 7 waits until the core has run in production for a while.
+- **Failure modes.** The binding fails to import at startup → the server refuses to start. A core change that alters old rooms → crapless checks events at restart (its ADR 0012) and freezes a room that does not replay to its own events; a rules change that alters outcomes raises `RULES_VERSION`. A wheel built for the wrong platform → the import error names it.
+- **Rollback.** The previous crapless deploy. There has been no engine switch since slice 7 (ADR 0008).
 
 ## 14. Open points
 - **Reason texts.** Does the core return the sentence (the boundary assumes yes) or only the code, with the server mapping codes to text? Recommendation: the core returns it, byte-identical to the oracle's, so the Python server and a future page show the same words; golden traces still compare only `code`, so the suite adds an exact-reason check on the refusals scenario. Decided in ADR 0004: the core returns the sentence. Euchre's reasons would then also live here.
