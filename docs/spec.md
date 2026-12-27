@@ -74,7 +74,7 @@ rules-core/
                         when euchre starts and a second user exists
   bindings/
     python/             PyO3 + maturin; importable module `crapless_core` (four functions)
-    wasm/               slice 8 (not built yet), wasm-bindgen
+    wasm/               wasm-bindgen; the same four functions (slice 8a)
   conformance/          the golden traces; never edited by hand
     scenarios/ traces/ PROVENANCE
   docs/ spec.md adr/ case-study.md (later) performance.md (later)

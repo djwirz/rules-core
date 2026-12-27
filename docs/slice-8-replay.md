@@ -58,9 +58,13 @@ A new request and answer on the socket the seat already holds, so no new way to 
 
 Read on 2026-12-27: the [wasm-bindgen releases](https://github.com/wasm-bindgen/wasm-bindgen/releases) (latest 0.2.131), its [deployment](https://wasm-bindgen.github.io/wasm-bindgen/reference/deployment.html), [CLI](https://wasm-bindgen.github.io/wasm-bindgen/reference/cli.html), [size](https://wasm-bindgen.github.io/wasm-bindgen/reference/optimize-size.html) and [catch-unwind](https://wasm-bindgen.github.io/wasm-bindgen/reference/catch-unwind.html) pages, and Vite's [WebAssembly](https://vite.dev/guide/features.html#webassembly) and [assets](https://vite.dev/guide/assets) pages.
 
-**Those pages did not settle these, so slice 8a or 8d proves each by trying it:**
-- that Vite 8 emits and serves the `.wasm` this way (their deployment page does not mention Vite);
-- that the CLI refuses a mismatched crate version (their CLI page does not say; the pin does not depend on it);
+**Those pages did not settle these, so slice 8a or 8d proves each by trying it.**
+
+Tried in 8a:
+- Vite 8 emits and serves the `.wasm` this way. A throwaway app on Vite 8.4.6 installed the packed tarball and imported the JavaScript and the `?url` address on a click: the build wrote one hashed `.wasm` file (not inlined), both loaded only after the click, `vite preview` served it as `application/wasm`, and a golden trace ran in the browser. `vite dev` ran it too.
+- The CLI does **not** always refuse a mismatched crate version: 0.2.130 accepted this crate, built with 0.2.131, without a word, and its output happened to pass the tests. So `scripts/build_wasm.sh` compares the CLI's version with the crate's pin and stops if they differ.
+
+Still to try, in 8d:
 - that `npm ci` refuses a tarball URL whose contents no longer match the lockfile's hash;
 - that crapless's server sends `.wasm` as `application/wasm`.
 

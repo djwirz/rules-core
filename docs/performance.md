@@ -57,9 +57,17 @@ and reading it back, which is the text boundary chosen on purpose (spec §5). Fo
 small, but the broadcast figure is the one to watch on Render, and it is not yet measured there.
 If it shows, the remedy is fewer `spot_options` calls per view, not dropping the core.
 
+## Measured in slice 8a
+
+**The `.wasm` file** (`scripts/build_wasm.sh`, the default release profile, no `wasm-opt`), built
+on the Intel Mac: about 400 KB raw, about 105 KB with gzip at its highest level and about 80 KB
+with Brotli. The generated JavaScript beside it is about 10 KB before a bundler minifies it. What
+a player downloads depends on how the server compresses it, which is not measured. CI prints the
+same three sizes for its own build.
+
 ## Not measured yet
 
-- The `.wasm` size and its load time on a phone. Slice 8.
+- The `.wasm` load time on a phone, and replaying a long room there. Slice 8d.
 - On Render's free instance, the three timings above, and its CPU and build minutes. Its build does
   install the wheel: the live site has run on the core since 2026-12-21.
 - Any delay seen on a phone. Tables have been played there and went well, but nothing was timed.
