@@ -52,7 +52,7 @@ A new request and answer on the socket the seat already holds, so no new way to 
 ## 6. The binding and the package
 - `bindings/wasm`: a crate using `wasm-bindgen`, exporting the same four text functions as the Python binding, under the same names. `crates/crapless` stays free of it.
 - Built with `cargo build --target wasm32-unknown-unknown` and the `wasm-bindgen` CLI, `--target web`. The crate and the CLI are pinned to the same exact version. No `wasm-pack`: it would add a second tool to pin for one command.
-- The output is packed as an npm-format tarball and attached to the GitHub Release ([ADR 0009](adr/0009-ship-wasm-as-a-release-package.md)).
+- The output is packed as an npm-format tarball and attached to the GitHub Release ([ADR 0009](adr/0009-ship-wasm-as-a-release-package.md)). It is `crapless-core-<version>.tgz`. The release fails unless the tag, the wheel's version and the package's agree (`scripts/check_versions.sh`).
 - The page takes the `.wasm` file's address with Vite's `?url` import and passes it to the generated init function. Both the JavaScript and the `.wasm` are loaded **only when Replay is first opened**, so sitting down costs nothing extra.
 - A panic in WebAssembly is a trap, not a refusal ([ADR 0010](adr/0010-wasm-traps-are-not-caught.md)).
 

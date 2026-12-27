@@ -1,8 +1,8 @@
-name: Release wheels
+name: Release
 
-# A tag `vX.Y.Z` builds the wheels and publishes them, with SHA256SUMS, as a GitHub Release
-# (ADR 0003). Run by hand (workflow_dispatch) it builds and tests only, so a change to this
-# file can be tried without publishing anything.
+# A tag `vX.Y.Z` builds the wheels and the WebAssembly package and publishes them, with
+# SHA256SUMS, as a GitHub Release (ADR 0003, ADR 0009). Run by hand (workflow_dispatch) it
+# builds and tests only, so a change to this file can be tried without publishing anything.
 on:
   push:
     tags: ["v*"]
@@ -44,9 +44,43 @@ jobs:
           name: wheel-${{ matrix.name }}
           path: wheels/*.whl
 
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: The wheel and the package carry one version
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: scripts/check_versions.sh
+      - name: The tag names that version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: scripts/check_versions.sh "$TAG"
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Install the wasm-bindgen CLI at the crate's version
+        run: cargo install --locked wasm-bindgen-cli --version "$(scripts/build_wasm.sh --cli-version)"
+      - name: Build the package
+        run: scripts/build_wasm.sh
+      - name: Pack it, and test what the tarball holds
+        run: scripts/pack_wasm.sh dist
+      - name: The packed package against every trace and malformed case
+        run: node --test bindings/wasm/tests/*.test.mjs
+      - name: Print the tarball's hash
+        run: sha256sum dist/*.tgz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm-package
+          path: dist/*.tgz
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, wasm]
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release; no other job has this
@@ -56,6 +90,10 @@ jobs:
           pattern: wheel-*
           path: wheels
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wasm-package
+          path: wheels
       - name: Checksums and release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,8 +101,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           cd wheels
-          sha256sum *.whl > SHA256SUMS
+          sha256sum *.whl *.tgz > SHA256SUMS
           cat SHA256SUMS
           gh release create "$TAG" --repo "$REPO" --title "$TAG" \
-            --notes "Wheels for crapless_core. Verify with SHA256SUMS." \
-            *.whl SHA256SUMS
+            --notes "Wheels (crapless_core) and the WebAssembly package (crapless-core). Verify with SHA256SUMS." \
+            *.whl *.tgz SHA256SUMS
