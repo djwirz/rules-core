@@ -74,7 +74,7 @@ rules-core/
                         when euchre starts and a second user exists
   bindings/
     python/             PyO3 + maturin; importable module `crapless_core` (four functions)
-    wasm/               later (slice 8), wasm-bindgen
+    wasm/               slice 8 (not built yet), wasm-bindgen
   conformance/          the golden traces; never edited by hand
     scenarios/ traces/ PROVENANCE
   docs/ spec.md adr/ case-study.md (later) performance.md (later)
@@ -119,8 +119,10 @@ Slices 1–2 are in this repo, 3–4 mostly here, 5–7 touch both repos, 8 is l
 5. **The Python binding (rules-core half done: binding, wheel, release workflow; crapless's CI job and the differential run follow the first release).** `bindings/python`, the wheel in CI, and in crapless a CI job that runs the whole suite with `CRAPLESS_CORE=crapless_core`, property file included (by hand if too slow for CI; the reference core took about nine times longer through JSON, a native core is unmeasured). Done when the whole crapless suite passes through it and the differential run agrees.
 6. **Crapless uses it (done 2026-12-27; crapless ADR 0018 and 0019).** The server calls the binding in place of the Python engine, behind an environment switch that defaults to the core once proven; the Python engine still in the tree. Done when the live site runs on the core for a while with no `store_errors` and no rejected-differently report, and Dan has played a table on a phone. Met thinly: the site has run on the core since 2026-12-21, a week of its logs showed no `store_error` or server error, and the difference report is the shadow trial's, since `core` mode compares nothing. A phone table was played on 2026-12-27, but there was little play overall (crapless ADR 0019 has the counts).
 7. **Delete the Python engine (done 2026-12-27; ADR 0008, crapless ADR 0020).** The only step with no switch back. The final golden traces, `core-boundary.md` and `events.md` are here; the exporter and the differential run are gone. Done when crapless runs on the core only and its suite still passes.
-8. **WebAssembly in the page** (roadmap step 6: legal moves, bot seats, a replay viewer). Its own spec when reached; the crate must already build for `wasm32-unknown-unknown` with `std` only (checked in CI from slice 3 so it does not rot).
+8. **WebAssembly in the page: a replay viewer** (roadmap step 6). Specified in [slice-8-replay.md](slice-8-replay.md), taken as 8a to 8d, with ADR 0009 (how the package ships) and ADR 0010 (panics). Legal moves in the page, also named in the roadmap, are not planned: the server already sends every allowed amount. The crate must already build for `wasm32-unknown-unknown` with `std` only (checked in CI from slice 3 so it does not rot).
 9. **Euchre** (its spec and ADRs, in its own repo first). It decides the shared envelope's second user, `view`, and whether this repo holds both games.
+
+**Later, not numbered:** bot seats at the shared table, decided by the server, with their own spec. They need no WebAssembly.
 
 ## 13. Invariants and failure modes
 The crapless invariants (spec §5 there) must hold **through the core**: the server decides; chips add up; each bet settles at most once; every bet pays what the rules table says; one shooter. The core adds:
@@ -133,7 +135,7 @@ The crapless invariants (spec §5 there) must hold **through the core**: the ser
 - **Reason texts.** Does the core return the sentence (the boundary assumes yes) or only the code, with the server mapping codes to text? Recommendation: the core returns it, byte-identical to the oracle's, so the Python server and a future page show the same words; golden traces still compare only `code`, so the suite adds an exact-reason check on the refusals scenario. Decided in ADR 0004: the core returns the sentence. Euchre's reasons would then also live here.
 - **`view` and `legal`.** Barely testable with crapless (no hidden information). Moving them into the core is a real change to the server; left for euchre.
 - **Where euchre's core lives.** One workspace, or a second repo sharing a `core-common` crate. Decided when euchre starts; nothing here blocks either.
-- **Rust property-test and fuzz tooling, PyO3 and wasm-bindgen specifics.** Named from memory; check current docs first (§11, slice 2).
+- **Rust property-test and fuzz tooling, PyO3 and wasm-bindgen specifics.** Named from memory; check current docs first (§11, slice 2). Read for wasm-bindgen on 2026-12-27 ([slice-8-replay.md](slice-8-replay.md) §6).
 - **Render details.** Free-tier build time and size limits for a Rust build, whether Docker is free there, whether a deploy briefly runs two instances. Not confirmed.
 - **Name.** `rules-core` was chosen because it is meant to hold two games. If euchre ends up elsewhere the name is only a name.
 - **Performance** (honest estimates in words; nothing measured yet). To measure, in this order and write up whatever is found, limits and failures included, in `docs/performance.md`:

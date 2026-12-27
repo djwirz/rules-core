@@ -5,7 +5,7 @@ One rules core in Rust for Dan's card and dice games, with Python and WebAssembl
 ## Status
 Slices 1 to 7 of `docs/spec.md` §12 are done and `v0.1.0` is released (three wheels: macOS x86-64, macOS arm64, Linux x86-64, Python 3.14 abi3). Built: the crapless rules in Rust, the Python binding (`crapless_core`) and the golden-trace, house-edge and CI checks. The live crapless site runs on the wheel and its Python engine is deleted (ADR 0008). Not built: WebAssembly in the page (slice 8; only a `wasm32` compile check runs) and anything past crapless (Chicago euchre). Read `docs/spec.md` first.
 
-**Next:** slice 8, which needs its own spec first. Quote no speed benefit for the core: see "Speed" in the README and `docs/performance.md`. Dan's call (2026-12-27): push to the final iteration and harden there.
+**Next:** slice 8a, per `docs/slice-8-replay.md` (a replay viewer). Quote no speed benefit for the core: see "Speed" in the README and `docs/performance.md`. Dan's call (2026-12-27): push to the final iteration and harden there.
 
 ## How we work
 - Pull requests only. Never push to `main`. Merged PRs are the project's record. (The first commit, the scaffolding, was the one exception, because an empty repo has no `main` to branch from.)
