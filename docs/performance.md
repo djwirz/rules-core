@@ -65,9 +65,32 @@ with Brotli. The generated JavaScript beside it is about 10 KB before a bundler 
 a player downloads depends on how the server compresses it, which is not measured. CI prints the
 same three sizes for its own build.
 
+## Measured in slice 8d
+
+**A long room**, made by a script: four players, 10,000 actions (the server's cap), about 3,200
+rolls.
+
+- **The history message:** about 890 KB, about 50 KB with zlib and 35 KB with Brotli. Whether the
+  live connection compresses it was not checked.
+- **Replaying it in the page,** in desktop Chromium on a 1.4 GHz Intel laptop, the CPU slowed by
+  the browser to stand in for something weaker. The page pauses every 250 actions, so it stays
+  responsive. The message was put into the socket by the test, so no network time is in these.
+
+| CPU | replay | from the tap to the first roll shown |
+|---|---|---|
+| as is | about 1 s | about 2 s |
+| slowed four times | about 3.5 s | about 4.5 s |
+| slowed six times | about 5 s | about 6 s |
+
+Loading the core (from the same machine, so no download time) took under a tenth of a second.
+About a tenth of a millisecond per action on the laptop is small for a few friends' tables, so no Web Worker, size
+build profile or `wasm-opt` was added.
+
 ## Not measured yet
 
-- The `.wasm` load time on a phone, and replaying a long room there. Slice 8d.
+- On a real phone: the time to load the `.wasm` over its network, and to replay a long room. The
+  page writes both timings to the browser console. A slowed desktop CPU is not a phone.
+- Whether the live host compresses the `.wasm`.
 - On Render's free instance, the three timings above, and its CPU and build minutes. Its build does
   install the wheel: the live site has run on the core since 2026-12-21.
 - Any delay seen on a phone. Tables have been played there and went well, but nothing was timed.

@@ -64,9 +64,9 @@ Tried in 8a:
 - Vite 8 emits and serves the `.wasm` this way. A throwaway app on Vite 8.4.6 installed the packed tarball and imported the JavaScript and the `?url` address on a click: the build wrote one hashed `.wasm` file (not inlined), both loaded only after the click, `vite preview` served it as `application/wasm`, and a golden trace ran in the browser. `vite dev` ran it too.
 - The CLI does **not** always refuse a mismatched crate version: 0.2.130 accepted this crate, built with 0.2.131, without a word, and its output happened to pass the tests. So `scripts/build_wasm.sh` compares the CLI's version with the crate's pin and stops if they differ.
 
-Still to try, in 8d:
-- that `npm ci` refuses a tarball URL whose contents no longer match the lockfile's hash;
-- that crapless's server sends `.wasm` as `application/wasm`.
+Tried in 8d:
+- `npm ci` (npm 10.9) refuses a tarball URL whose contents no longer match the lockfile's hash, with `EINTEGRITY`, when it has to fetch it. With the good copy already in its cache it installs that copy. So crapless needs no `SHA256SUMS` check of its own.
+- Crapless's server sends `.wasm` as `application/wasm`; a server test and a browser test there hold it. The live host's header is checked only after the merge.
 
 ## 7. Tests
 - **rules-core CI:** the built package runs every golden trace and every case in `conformance/malformed.json` under Node, compared as the Rust runners compare them (traces byte for byte, malformed by code). This is what "same answers" means in the browser.
