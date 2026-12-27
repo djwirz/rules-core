@@ -58,7 +58,7 @@ A new request and answer on the socket the seat already holds, so no new way to 
 
 Read on 2026-12-27: the [wasm-bindgen releases](https://github.com/wasm-bindgen/wasm-bindgen/releases) (latest 0.2.131), its [deployment](https://wasm-bindgen.github.io/wasm-bindgen/reference/deployment.html), [CLI](https://wasm-bindgen.github.io/wasm-bindgen/reference/cli.html), [size](https://wasm-bindgen.github.io/wasm-bindgen/reference/optimize-size.html) and [catch-unwind](https://wasm-bindgen.github.io/wasm-bindgen/reference/catch-unwind.html) pages, and Vite's [WebAssembly](https://vite.dev/guide/features.html#webassembly) and [assets](https://vite.dev/guide/assets) pages.
 
-**Those pages did not settle these, so slice 8a or 8c proves each by trying it:**
+**Those pages did not settle these, so slice 8a or 8d proves each by trying it:**
 - that Vite 8 emits and serves the `.wasm` this way (their deployment page does not mention Vite);
 - that the CLI refuses a mismatched crate version (their CLI page does not say; the pin does not depend on it);
 - that `npm ci` refuses a tarball URL whose contents no longer match the lockfile's hash;
