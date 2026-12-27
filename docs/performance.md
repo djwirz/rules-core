@@ -60,6 +60,6 @@ If it shows, the remedy is fewer `spot_options` calls per view, not dropping the
 ## Not measured yet
 
 - The `.wasm` size and its load time on a phone. Slice 8.
-- Anything on Render: its CPU architecture, whether its build reaches github.com, its free build
-  minutes, the three timings above on its free instance. Stage 1 of the slice 6 trial is the test.
-- The core on a phone, in a played table (slice 6's last condition).
+- On Render's free instance, the three timings above, and its CPU and build minutes. Its build does
+  install the wheel: the live site has run on the core since 2026-12-21.
+- Any delay seen on a phone. Tables have been played there and went well, but nothing was timed.
