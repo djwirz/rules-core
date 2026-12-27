@@ -62,7 +62,7 @@ If it shows, the remedy is fewer `spot_options` calls per view, not dropping the
 **The `.wasm` file** (`scripts/build_wasm.sh`, the default release profile, no `wasm-opt`), built
 on the Intel Mac: about 400 KB raw, about 105 KB with gzip at its highest level and about 80 KB
 with Brotli. The generated JavaScript beside it is about 10 KB before a bundler minifies it. What
-a player downloads depends on how the server compresses it, which is not measured. CI prints the
+a player downloads depends on how the server compresses it (measured in slice 8d, below). CI prints the
 same three sizes for its own build.
 
 ## Measured in slice 8d
@@ -86,11 +86,14 @@ Loading the core (from the same machine, so no download time) took under a tenth
 About a tenth of a millisecond per action on the laptop is small for a few friends' tables, so no Web Worker, size
 build profile or `wasm-opt` was added.
 
+**The `.wasm` from the live site,** read on 2026-12-27 after the deploy: served as
+`application/wasm` with Brotli, about 101 KB to download (about 400 KB when not compressed). Dan
+tried Replay on a phone that day and it worked; nothing was timed there.
+
 ## Not measured yet
 
 - On a real phone: the time to load the `.wasm` over its network, and to replay a long room. The
   page writes both timings to the browser console. A slowed desktop CPU is not a phone.
-- Whether the live host compresses the `.wasm`.
 - On Render's free instance, the three timings above, and its CPU and build minutes. Its build does
   install the wheel: the live site has run on the core since 2026-12-21.
 - Any delay seen on a phone. Tables have been played there and went well, but nothing was timed.

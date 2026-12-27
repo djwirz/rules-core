@@ -66,7 +66,7 @@ Tried in 8a:
 
 Tried in 8d:
 - `npm ci` (npm 10.9) refuses a tarball URL whose contents no longer match the lockfile's hash, with `EINTEGRITY`, when it has to fetch it. With the good copy already in its cache it installs that copy. So crapless needs no `SHA256SUMS` check of its own.
-- Crapless's server sends `.wasm` as `application/wasm`; a server test and a browser test there hold it. The live host's header is checked only after the merge.
+- Crapless's server sends `.wasm` as `application/wasm`; a server test and a browser test there hold it. The live host sends it too, with Brotli (checked after the merge, 2026-12-27).
 
 ## 7. Tests
 - **rules-core CI:** the built package runs every golden trace and every case in `conformance/malformed.json` under Node, compared as the Rust runners compare them (traces byte for byte, malformed by code). This is what "same answers" means in the browser.
