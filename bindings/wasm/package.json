@@ -1,0 +1,16 @@
+{
+  "name": "crapless-core",
+  "version": "0.0.0",
+  "description": "The crapless craps rules core, as WebAssembly. Four functions, JSON text in and out.",
+  "license": "MIT",
+  "type": "module",
+  "main": "crapless_core.js",
+  "types": "crapless_core.d.ts",
+  "files": [
+    "crapless_core.js",
+    "crapless_core.d.ts",
+    "crapless_core_bg.wasm",
+    "crapless_core_bg.wasm.d.ts",
+    "LICENSE"
+  ]
+}
