@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "crapless_core"
-version = "0.4.0"
+version = "0.5.0"
 requires-python = ">=3.14"
 description = "Rust rules core for crapless: four functions, text in and text out"
 license = { text = "MIT" }
