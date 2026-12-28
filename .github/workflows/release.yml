@@ -1,7 +1,8 @@
 name: Release
 
 # A tag `vX.Y.Z` builds the wheels and the WebAssembly packages and publishes them, with
-# SHA256SUMS, as a GitHub Release (ADR 0003, ADR 0009). Run by hand (workflow_dispatch) it
+# SHA256SUMS, as a GitHub Release (ADR 0003, ADR 0009). The release does not wait for the Mac
+# wheels; they are attached to it when they are built (ADR 0017). Run by hand (workflow_dispatch) it
 # builds and tests only, so a change to this file can be tried without publishing anything.
 on:
   push:
@@ -12,16 +13,13 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  linux:
     strategy:
-      fail-fast: true
       matrix:
         include:
           - { os: ubuntu-latest, name: linux-x86_64 }
-          - { os: macos-15-intel, name: macos-x86_64 }
-          - { os: macos-latest, name: macos-arm64 }
     runs-on: ${{ matrix.os }}
-    steps:
+    steps: &wheel_steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -43,6 +41,17 @@ jobs:
         with:
           name: wheel-${{ matrix.name }}
           path: wheels/*.whl
+
+  # Nothing but `attach` waits for these: a missing Mac runner must not hold the release back.
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, name: macos-x86_64 }
+          - { os: macos-latest, name: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps: *wheel_steps
 
   wasm:
     runs-on: ubuntu-latest
@@ -86,7 +95,7 @@ jobs:
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, wasm]
+    needs: [linux, wasm]
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the release; no other job has this
@@ -110,5 +119,43 @@ jobs:
           sha256sum *.whl *.tgz > SHA256SUMS
           cat SHA256SUMS
           gh release create "$TAG" --repo "$REPO" --title "$TAG" \
-            --notes "Wheels (crapless_core) and the WebAssembly packages (crapless-core, craps-core). Verify with SHA256SUMS." \
+            --notes "Wheels (crapless_core) and the WebAssembly packages (crapless-core, craps-core). Mac wheels are added once built. Verify with SHA256SUMS." \
             *.whl *.tgz SHA256SUMS
+
+  attach:
+    # Runs with whichever Mac wheels were built. "Re-run failed jobs" builds a missing one and
+    # runs this again.
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    needs: [publish, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # add files to the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheel-macos-*
+          path: wheels
+          merge-multiple: true
+      - name: Add the Mac wheels and their checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p wheels && cd wheels
+          shopt -s nullglob
+          gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' > ../have
+          # A file already on the release is never replaced: it may be pinned by hash.
+          new=()
+          for wheel in *.whl; do
+            grep -qxF "$wheel" ../have || new+=("$wheel")
+          done
+          if [ ${#new[@]} -eq 0 ]; then
+            echo "Nothing to add."
+            exit 0
+          fi
+          gh release download "$TAG" --repo "$REPO" --pattern SHA256SUMS
+          sha256sum "${new[@]}" >> SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" --repo "$REPO" "${new[@]}"
+          gh release upload "$TAG" --repo "$REPO" --clobber SHA256SUMS
