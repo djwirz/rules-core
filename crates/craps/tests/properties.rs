@@ -119,7 +119,11 @@ fn check_roll(before: &TableState, after: &TableState, settlements: &[Settlement
             Outcome::Win => {
                 let (top, bottom) = pays(before, s.bet, total);
                 assert_eq!(s.paid * bottom, s.amount * top, "{s:?} on {total}");
-                let back = if s.bet.kind == BetKind::Place {
+                // A winning Place or line bet stays up (craps spec §4 "After a decision").
+                let back = if matches!(
+                    s.bet.kind,
+                    BetKind::Place | BetKind::Pass | BetKind::DontPass
+                ) {
                     0
                 } else {
                     s.amount

@@ -1,0 +1,23 @@
+{
+  "strategy": "iron-cross",
+  "covers": "Nothing before the first point, the field's 2, 12 and ordinary wins, place wins that stay up, point made, place bets off on a come-out (a number and a 7), seven-out.",
+  "settings": { "minimum": 5, "maximum": 500, "bankroll": 1000, "odds": "3-4-5x", "field": "las_vegas" },
+  "rolls": [
+    { "bets": {}, "bankroll_at_throw": 1000, "dice": [3,3], "results": {}, "left": {}, "bankroll": 1000, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 961, "dice": [5,6], "results": {"field":{"win":5}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 971, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 966, "dice": [1,1], "results": {"field":{"win":10}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 981, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 976, "dice": [6,6], "results": {"field":{"win":15}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 996, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 991, "dice": [2,3], "results": {"field":{"lose":5},"place_5":{"win":14}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1005, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1000, "dice": [4,4], "results": {"field":{"lose":5},"place_8":{"win":14}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1014, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1009, "dice": [5,4], "results": {"field":{"win":5}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1019, "point": 6 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1014, "dice": [4,2], "results": {"field":{"lose":5},"place_6":{"win":14}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1028, "point": null },
+    { "bets": {"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1028, "dice": [4,4], "results": {}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1028, "point": 8 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1023, "dice": [3,1], "results": {"field":{"win":5}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1033, "point": 8 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1028, "dice": [4,4], "results": {"field":{"lose":5},"place_8":{"win":14}}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1042, "point": null },
+    { "bets": {"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1042, "dice": [3,4], "results": {}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1042, "point": null },
+    { "bets": {"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1042, "dice": [2,3], "results": {}, "left": {"place_5":10,"place_6":12,"place_8":12}, "bankroll": 1042, "point": 5 },
+    { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 1037, "dice": [6,1], "results": {"field":{"lose":5},"place_5":{"lose":10},"place_6":{"lose":12},"place_8":{"lose":12}}, "left": {}, "bankroll": 1037, "point": null },
+    { "bets": {}, "bankroll_at_throw": 1037, "dice": [5,5], "results": {}, "left": {}, "bankroll": 1037, "point": 10 }
+  ],
+  "next": { "bets": {"field":5,"place_5":10,"place_6":12,"place_8":12}, "bankroll_at_throw": 998 }
+}

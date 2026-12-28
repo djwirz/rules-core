@@ -1,0 +1,15 @@
+{
+  "strategy": "the-111",
+  "covers": "Running short: nothing is placed, chips are added back to the starting bankroll, and the run goes on.",
+  "settings": { "minimum": 5, "maximum": 500, "bankroll": 120, "odds": "3-4-5x", "field": "las_vegas" },
+  "rolls": [
+    {"bets":{},"bankroll_at_throw":120,"dice":[6,4],"results":{},"left":{},"bankroll":120,"point":10,"counters":{"hits":0}},
+    {"bets":{"place_5":25,"place_6":30,"place_8":30,"place_9":25},"bankroll_at_throw":10,"dice":[3,3],"results":{"place_6":{"win":35}},"left":{"place_5":25,"place_6":30,"place_8":30,"place_9":25},"bankroll":45,"point":10,"counters":{"hits":1}},
+    {"bets":{"place_5":25,"place_6":48,"place_8":48,"place_9":25},"bankroll_at_throw":9,"dice":[4,4],"results":{"place_8":{"win":56}},"left":{"place_5":25,"place_6":48,"place_8":48,"place_9":25},"bankroll":65,"point":10,"counters":{"hits":2}},
+    {"bets":{"place_5":40,"place_6":48,"place_8":48,"place_9":40},"bankroll_at_throw":35,"dice":[1,1],"results":{},"left":{"place_5":40,"place_6":48,"place_8":48,"place_9":40},"bankroll":35,"point":10,"counters":{"hits":2}},
+    {"bets":{"place_5":40,"place_6":48,"place_8":48,"place_9":40},"bankroll_at_throw":35,"dice":[5,2],"results":{"place_5":{"lose":40},"place_6":{"lose":48},"place_8":{"lose":48},"place_9":{"lose":40}},"left":{},"bankroll":35,"point":null,"counters":{"hits":0}},
+    {"bets":{},"bankroll_at_throw":35,"dice":[4,4],"results":{},"left":{},"bankroll":35,"point":8,"counters":{"hits":0}},
+    {"short":{"bet":"place_6","needed":110,"bankroll":35},"added":85,"bets":{"place_5":25,"place_6":30,"place_8":30,"place_9":25},"bankroll_at_throw":10,"dice":[3,2],"results":{"place_5":{"win":35}},"left":{"place_5":25,"place_6":30,"place_8":30,"place_9":25},"bankroll":45,"point":8,"counters":{"hits":1}}
+  ],
+  "next": {"bets": {"place_5": 25, "place_6": 48, "place_8": 48, "place_9": 25}, "bankroll_at_throw": 9}
+}

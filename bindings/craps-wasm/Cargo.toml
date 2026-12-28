@@ -1,0 +1,16 @@
+[package]
+name = "craps-core-wasm"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# The build script names the generated files `craps_core`.
+name = "craps_core_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+craps = { path = "../../crates/craps" }
+# Pinned exactly, and the same as bindings/wasm (scripts/build_wasm.sh).
+wasm-bindgen = "=0.2.131"

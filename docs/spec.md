@@ -25,7 +25,7 @@ The core is crapless craps's rules engine, ported: the pure function `apply` ove
 
 **Not in the core** (it stays in each game's server, Python): the per-seat `view` (what a seat is shown), the "can I roll, pass or refill" answers, request-id de-duplication, timers and the shooter-away rules, who is connected, display names and colours, tokens, the store and the log. ADR 0011 may later move some of these (`view`, `legal`) into the core with euchre, where hidden hands make `view` real; that is a later ADR (§14).
 
-**Craps** (regular craps, added by ADR 0011) is a second set of rules in its own crate. What it does is the craps repo's `docs/spec.md` §4, with [craps.md](craps.md) for what that leaves open. The sections below are about crapless unless they say otherwise; craps has no boundary yet.
+**Craps** (regular craps, added by ADR 0011) is a second set of rules in its own crate. What it does is the craps repo's `docs/spec.md` §4, with [craps.md](craps.md) for what that leaves open. The sections below are about crapless unless they say otherwise; craps has its own boundary, [craps-boundary.md](craps-boundary.md).
 
 ## 5. The boundary
 Four pure functions. Text in, text out (JSON), so a binding crosses once per call. The contract is [core-boundary.md](core-boundary.md); a change to it is an ADR here.
@@ -73,11 +73,11 @@ rules-core/
   crates/
     crapless/           the game's core: pure Rust, #![forbid(unsafe_code)], no I/O
     craps/              regular craps, the same rules of purity (ADR 0011)
-    (core-common/)      NOT created now: shared event envelope and JSON writer, extracted
-                        when euchre starts and a second user exists
+    core-common/        the JSON reader, canonical writer and field readers both use (ADR 0012)
   bindings/
     python/             PyO3 + maturin; importable module `crapless_core` (four functions)
     wasm/               wasm-bindgen; the same four functions (slice 8a)
+    craps-wasm/         wasm-bindgen; the craps package (ADR 0012)
   conformance/          the golden traces; never edited by hand
     scenarios/ traces/ PROVENANCE
   docs/ spec.md adr/ case-study.md (later) performance.md (later)
@@ -125,7 +125,7 @@ Slices 1–2 are in this repo, 3–4 mostly here, 5–7 touch both repos, 8 is l
 8. **WebAssembly in the page: a replay viewer** (roadmap step 6). Specified in [slice-8-replay.md](slice-8-replay.md), taken as 8a to 8d, with ADR 0009 (how the package ships) and ADR 0010 (panics). Legal moves in the page, also named in the roadmap, are not planned: the server already sends every allowed amount. The crate must already build for `wasm32-unknown-unknown` with `std` only (checked in CI from slice 3 so it does not rot).
 9. **Euchre** (its spec and ADRs, in its own repo first). It decides the shared envelope's second user, `view`, and whether this repo holds both games.
 
-10. **Craps** (the craps spec §9, slice 1; [ADR 0011](adr/0011-craps-is-its-own-crate.md)). **1a (done):** `crates/craps` with pass, don't pass, come, don't come, odds, place and field; done when every bet's exact edge comes out of `apply` and property tests hold that spec's invariants. **1b:** strategies, `observe` and `decide`, seeded dice, a text boundary and a release.
+10. **Craps** (the craps spec §9, slice 1; [ADR 0011](adr/0011-craps-is-its-own-crate.md)). **1a (done):** `crates/craps` with pass, don't pass, come, don't come, odds, place and field; done when every bet's exact edge comes out of `apply` and property tests hold that spec's invariants. **1b (built, not released):** strategies, `observe` and `decide`, seeded dice, a text boundary and the `craps-core` package ([ADR 0012](adr/0012-craps-boundary-and-strategies.md), [ADR 0013](adr/0013-craps-dice-chacha20.md)); done when every dice list in `strategies/` plays out natively and in WebAssembly. The release is Dan's tag.
 
 **Later, not numbered:** bot seats at the shared table, decided by the server, with their own spec. They need no WebAssembly.
 

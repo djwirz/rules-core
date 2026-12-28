@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "five-count",
+  "version": 1,
+  "name": "5-Count",
+  "sources": [
+    { "name": "DiceSetter", "url": "https://dicesetter.com/strategy-8-the-5-count/" },
+    { "name": "Wizard of Odds Q&A 228", "url": "https://wizardofodds.com/ask-the-wizard/228/" }
+  ],
+  "choices": [
+    "Making the point does not reset the count.",
+    "The method does not say what to bet. We use come bets with full odds, cheaper than place bets, and stop at three numbers as Three Point Molly does.",
+    "Odds are added to a come bet as soon as it has a number, on a come-out too, where they are off."
+  ],
+  "counters": { "count": 0 },
+  "observe": [
+    { "on": { "seven_out": true }, "set": { "count": { "to": 0 } } },
+    { "on": { "counter": { "count": { "is": 0 } }, "total": [4, 5, 6, 8, 9, 10] }, "set": { "count": { "add": 1 } } },
+    { "on": { "counter": { "count": { "at_least": 1, "at_most": 3 } } }, "set": { "count": { "add": 1 } } },
+    { "on": { "counter": { "count": { "is": 4 } }, "total": [4, 5, 6, 8, 9, 10] }, "set": { "count": { "add": 1 } } }
+  ],
+  "rules": [
+    {
+      "when": { "counter": { "count": { "is": 5 } }, "point": "on", "covered": { "at_most": 2 } },
+      "want": [ { "spot": "come", "amount": { "units": 1 } } ],
+      "why": "The count is at five and fewer than three numbers are covered, so add a come bet."
+    },
+    {
+      "when": { "counter": { "count": { "is": 5 } } },
+      "want": [ { "spot": "odds", "on": "each", "amount": "full" } ],
+      "why": "Take full odds on every bet that has a number. Odds have no house edge."
+    }
+  ]
+}

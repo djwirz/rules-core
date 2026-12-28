@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "three-point-molly",
+  "version": 1,
+  "name": "Three Point Molly",
+  "sources": [
+    { "name": "Wizard of Odds", "url": "https://wizardofodds.com/gambling/three-point-molly/" }
+  ],
+  "choices": [
+    "Numbers covered are the different numbers that have a pass or come bet.",
+    "Odds are added to a come bet as soon as it has a number, on a come-out too, where they are off."
+  ],
+  "counters": {},
+  "observe": [],
+  "rules": [
+    {
+      "when": { "point": "off", "covered": { "at_most": 2 } },
+      "want": [ { "spot": "pass", "amount": { "units": 1 } } ],
+      "why": "Fewer than three numbers are covered, so bet the pass line."
+    },
+    {
+      "when": { "point": "on", "covered": { "at_most": 2 } },
+      "want": [ { "spot": "come", "amount": { "units": 1 } } ],
+      "why": "Fewer than three numbers are covered, so add a come bet."
+    },
+    {
+      "when": {},
+      "want": [ { "spot": "odds", "on": "each", "amount": "full" } ],
+      "why": "Take full odds on every bet that has a number. Odds have no house edge."
+    }
+  ]
+}

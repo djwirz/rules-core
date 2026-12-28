@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/craps", "crates/crapless", "bindings/python", "bindings/wasm"]
+members = ["crates/core-common", "crates/craps", "crates/crapless", "bindings/python", "bindings/wasm", "bindings/craps-wasm"]
 
 [workspace.package]
 edition = "2024"

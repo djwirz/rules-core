@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "id": "the-111",
+  "version": 1,
+  "name": "The 111",
+  "sources": [
+    { "name": "Oh Craps! strategy list", "url": "https://marconius.com/craps/allStrats.html" }
+  ],
+  "choices": [
+    "4 and 10 are not hits.",
+    "Making the point does not reset the count; a seven-out does.",
+    "Bets are changed only while there is a point, so a press that falls due as the point is made waits for the next one.",
+    "After the fifth hit, add 4 and 10, make no more presses, and collect.",
+    "Chip amounts are for a minimum of 5. Above that they are multiplied by the minimum divided by 5, rounded up."
+  ],
+  "base_minimum": 5,
+  "counters": { "hits": 0 },
+  "observe": [
+    { "on": { "seven_out": true }, "set": { "hits": { "to": 0 } } },
+    { "on": { "point": "on", "total": [5, 6, 8, 9] }, "set": { "hits": { "add": 1 } } }
+  ],
+  "rules": [
+    {
+      "when": {"point": "on", "counter": {"hits": {"is": 0}}},
+      "want": [
+        {"spot": "place", "number": 4, "amount": {"chips": 0}},
+        {"spot": "place", "number": 5, "amount": {"chips": 25}},
+        {"spot": "place", "number": 6, "amount": {"chips": 30}},
+        {"spot": "place", "number": 8, "amount": {"chips": 30}},
+        {"spot": "place", "number": 9, "amount": {"chips": 25}},
+        {"spot": "place", "number": 10, "amount": {"chips": 0}}
+      ],
+      "why": "No hits yet: 25 on 5 and 9, 30 on 6 and 8."
+    },
+    {
+      "when": {"point": "on", "counter": {"hits": {"is": 1}}},
+      "want": [
+        {"spot": "place", "number": 4, "amount": {"chips": 0}},
+        {"spot": "place", "number": 5, "amount": {"chips": 25}},
+        {"spot": "place", "number": 6, "amount": {"chips": 48}},
+        {"spot": "place", "number": 8, "amount": {"chips": 48}},
+        {"spot": "place", "number": 9, "amount": {"chips": 25}},
+        {"spot": "place", "number": 10, "amount": {"chips": 0}}
+      ],
+      "why": "One hit: press 6 and 8 to 48."
+    },
+    {
+      "when": {"point": "on", "counter": {"hits": {"is": 2}}},
+      "want": [
+        {"spot": "place", "number": 4, "amount": {"chips": 0}},
+        {"spot": "place", "number": 5, "amount": {"chips": 40}},
+        {"spot": "place", "number": 6, "amount": {"chips": 48}},
+        {"spot": "place", "number": 8, "amount": {"chips": 48}},
+        {"spot": "place", "number": 9, "amount": {"chips": 40}},
+        {"spot": "place", "number": 10, "amount": {"chips": 0}}
+      ],
+      "why": "Two hits: press 5 and 9 to 40."
+    },
+    {
+      "when": {"point": "on", "counter": {"hits": {"at_least": 3, "at_most": 4}}},
+      "want": [
+        {"spot": "place", "number": 4, "amount": {"chips": 0}},
+        {"spot": "place", "number": 5, "amount": {"chips": 25}},
+        {"spot": "place", "number": 6, "amount": {"chips": 30}},
+        {"spot": "place", "number": 8, "amount": {"chips": 30}},
+        {"spot": "place", "number": 9, "amount": {"chips": 25}},
+        {"spot": "place", "number": 10, "amount": {"chips": 0}}
+      ],
+      "why": "Three or four hits: pull back to 25 and 30."
+    },
+    {
+      "when": {"point": "on", "counter": {"hits": {"at_least": 5}}},
+      "want": [
+        {"spot": "place", "number": 4, "amount": {"chips": 15}},
+        {"spot": "place", "number": 5, "amount": {"chips": 25}},
+        {"spot": "place", "number": 6, "amount": {"chips": 30}},
+        {"spot": "place", "number": 8, "amount": {"chips": 30}},
+        {"spot": "place", "number": 9, "amount": {"chips": 25}},
+        {"spot": "place", "number": 10, "amount": {"chips": 15}}
+      ],
+      "why": "Five or more hits: add 4 and 10, then hold and collect."
+    }
+  ]
+}

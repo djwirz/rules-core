@@ -1,0 +1,25 @@
+{
+  "strategy": "arnold",
+  "covers": "A don't come travelling and falling, 12 barred and 11 against a waiting don't come, point made and come-out with bets up, seven-out, a come-out 7 with bets up.",
+  "settings": { "minimum": 5, "maximum": 500, "bankroll": 1000, "odds": "3-4-5x", "field": "las_vegas" },
+  "rolls": [
+    { "bets": {"pass":5}, "bankroll_at_throw": 995, "dice": [3,3], "results": {"pass":{"move":"pass_6"}}, "left": {"pass_6":5}, "bankroll": 995, "point": 6 },
+    { "bets": {"pass_6":5,"dont_come":20}, "bankroll_at_throw": 975, "dice": [6,6], "results": {"dont_come":"push"}, "left": {"pass_6":5,"dont_come":20}, "bankroll": 975, "point": 6 },
+    { "bets": {"pass_6":5,"dont_come":20}, "bankroll_at_throw": 975, "dice": [5,6], "results": {"dont_come":{"lose":20}}, "left": {"pass_6":5}, "bankroll": 975, "point": 6 },
+    { "bets": {"pass_6":5,"dont_come":20}, "bankroll_at_throw": 955, "dice": [4,4], "results": {"dont_come":{"move":"dont_come_8"}}, "left": {"pass_6":5,"dont_come_8":20}, "bankroll": 955, "point": 6 },
+    { "bets": {"pass_6":5,"dont_come_8":20,"come":5}, "bankroll_at_throw": 950, "dice": [2,3], "results": {"come":{"move":"come_5"}}, "left": {"pass_6":5,"dont_come_8":20,"come_5":5}, "bankroll": 950, "point": 6 },
+    { "bets": {"pass_6":5,"dont_come_8":20,"come_5":5,"come":5}, "bankroll_at_throw": 945, "dice": [4,5], "results": {"come":{"move":"come_9"}}, "left": {"pass_6":5,"dont_come_8":20,"come_5":5,"come_9":5}, "bankroll": 945, "point": 6 },
+    { "bets": {"pass_6":5,"dont_come_8":20,"come_5":5,"come_9":5,"come":5}, "bankroll_at_throw": 940, "dice": [5,3], "results": {"dont_come_8":{"lose":20},"come":{"move":"come_8"}}, "left": {"pass_6":5,"come_5":5,"come_8":5,"come_9":5}, "bankroll": 940, "point": 6 },
+    { "bets": {"pass_6":5,"come_5":5,"come_8":5,"come_9":5,"dont_come":20}, "bankroll_at_throw": 920, "dice": [3,3], "results": {"pass_6":{"win":5},"dont_come":{"move":"dont_come_6"}}, "left": {"pass":5,"come_5":5,"come_8":5,"come_9":5,"dont_come_6":20}, "bankroll": 925, "point": null },
+    { "bets": {"pass":5,"come_5":5,"come_8":5,"come_9":5,"dont_come_6":20}, "bankroll_at_throw": 925, "dice": [4,5], "results": {"pass":{"move":"pass_9"},"come_9":{"win":5}}, "left": {"pass_9":5,"come_5":5,"come_8":5,"dont_come_6":20}, "bankroll": 935, "point": 9 },
+    { "bets": {"pass_9":5,"come_5":5,"come_8":5,"dont_come_6":20,"come":5}, "bankroll_at_throw": 930, "dice": [5,6], "results": {"come":{"win":5}}, "left": {"pass_9":5,"come_5":5,"come_8":5,"dont_come_6":20}, "bankroll": 940, "point": 9 },
+    { "bets": {"pass_9":5,"come_5":5,"come_8":5,"dont_come_6":20,"come":5}, "bankroll_at_throw": 935, "dice": [3,4], "results": {"pass_9":{"lose":5},"come_5":{"lose":5},"come_8":{"lose":5},"dont_come_6":{"win":20},"come":{"win":5}}, "left": {}, "bankroll": 985, "point": null },
+    { "bets": {"pass":5}, "bankroll_at_throw": 980, "dice": [2,2], "results": {"pass":{"move":"pass_4"}}, "left": {"pass_4":5}, "bankroll": 980, "point": 4 },
+    { "bets": {"pass_4":5,"dont_come":20}, "bankroll_at_throw": 960, "dice": [1,2], "results": {"dont_come":{"win":20}}, "left": {"pass_4":5}, "bankroll": 1000, "point": 4 },
+    { "bets": {"pass_4":5,"dont_come":20}, "bankroll_at_throw": 980, "dice": [5,5], "results": {"dont_come":{"move":"dont_come_10"}}, "left": {"pass_4":5,"dont_come_10":20}, "bankroll": 980, "point": 4 },
+    { "bets": {"pass_4":5,"dont_come_10":20,"come":5}, "bankroll_at_throw": 975, "dice": [1,1], "results": {"come":{"lose":5}}, "left": {"pass_4":5,"dont_come_10":20}, "bankroll": 975, "point": 4 },
+    { "bets": {"pass_4":5,"dont_come_10":20,"come":5}, "bankroll_at_throw": 970, "dice": [2,2], "results": {"pass_4":{"win":5},"come":{"move":"come_4"}}, "left": {"pass":5,"dont_come_10":20,"come_4":5}, "bankroll": 975, "point": null },
+    { "bets": {"pass":5,"dont_come_10":20,"come_4":5}, "bankroll_at_throw": 975, "dice": [1,6], "results": {"pass":{"win":5},"come_4":{"lose":5},"dont_come_10":{"win":20}}, "left": {"pass":5}, "bankroll": 1020, "point": null }
+  ],
+  "next": { "bets": {"pass":5}, "bankroll_at_throw": 1020 }
+}

@@ -29,8 +29,9 @@ pub fn settle_roll(state: &TableState, total: i64) -> Result<Settled, Refusal> {
         let Some(call) = decide(state, total, *bet)? else {
             continue;
         };
-        // A winning Place bet stays up; every other decided bet comes off the table.
-        let stays = bet.kind == BetKind::Place;
+        // A winning Place or line bet stays up and only the winnings are collected; every other
+        // decided bet, line odds included, comes off the table.
+        let stays = matches!(bet.kind, BetKind::Place | BetKind::Pass | BetKind::DontPass);
         let (outcome, paid, returned) = match call {
             Call::Win(pays) => (
                 Outcome::Win,

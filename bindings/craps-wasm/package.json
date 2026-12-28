@@ -1,0 +1,16 @@
+{
+  "name": "craps-core",
+  "version": "0.2.0",
+  "description": "The craps rules, strategies and seeded dice, as WebAssembly. JSON text in and out.",
+  "license": "MIT",
+  "type": "module",
+  "main": "craps_core.js",
+  "types": "craps_core.d.ts",
+  "files": [
+    "craps_core.js",
+    "craps_core.d.ts",
+    "craps_core_bg.wasm",
+    "craps_core_bg.wasm.d.ts",
+    "LICENSE"
+  ]
+}

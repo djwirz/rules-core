@@ -93,6 +93,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-common"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "core_detect"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -111,8 +119,7 @@ dependencies = [
 name = "crapless"
 version = "0.0.0"
 dependencies = [
- "serde",
- "serde_json",
+ "core-common",
 ]
 
 [[package]]
@@ -135,7 +142,17 @@ dependencies = [
 name = "craps"
 version = "0.0.0"
 dependencies = [
+ "chacha20",
+ "core-common",
  "proptest",
+]
+
+[[package]]
+name = "craps-core-wasm"
+version = "0.0.0"
+dependencies = [
+ "craps",
+ "wasm-bindgen",
 ]
 
 [[package]]
