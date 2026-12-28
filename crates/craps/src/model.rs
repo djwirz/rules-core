@@ -7,6 +7,9 @@ use crate::settings::Settings;
 /// The totals that can be a point or take a Come, Don't come or Place bet.
 pub const POINT_NUMBERS: [i64; 6] = [4, 5, 6, 8, 9, 10];
 
+/// The totals that can be bet the hard way.
+pub const HARD_NUMBERS: [i64; 4] = [4, 6, 8, 10];
+
 /// The order here is the order of spots: it is the order of a roll's settlements within a seat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum BetKind {
@@ -26,10 +29,19 @@ pub enum BetKind {
     Buy,
     /// A 7 to roll before the number, at true odds, less commission.
     Lay,
+    /// A number to be rolled as a pair, before a 7 or the same total any other way.
+    Hardway,
+    /// The one-roll bets: a 7; a 2, 3 or 12; and each of 2, 3, 11 and 12.
+    AnySeven,
+    AnyCraps,
+    Two,
+    Three,
+    Eleven,
+    Twelve,
 }
 
 impl BetKind {
-    pub const ALL: [BetKind; 12] = [
+    pub const ALL: [BetKind; 19] = [
         BetKind::Pass,
         BetKind::DontPass,
         BetKind::PassOdds,
@@ -42,6 +54,13 @@ impl BetKind {
         BetKind::Field,
         BetKind::Buy,
         BetKind::Lay,
+        BetKind::Hardway,
+        BetKind::AnySeven,
+        BetKind::AnyCraps,
+        BetKind::Two,
+        BetKind::Three,
+        BetKind::Eleven,
+        BetKind::Twelve,
     ];
 }
 
@@ -81,7 +100,14 @@ impl Bet {
             | BetKind::DontPass
             | BetKind::PassOdds
             | BetKind::DontPassOdds
-            | BetKind::Field => self.number.is_none(),
+            | BetKind::Field
+            | BetKind::AnySeven
+            | BetKind::AnyCraps
+            | BetKind::Two
+            | BetKind::Three
+            | BetKind::Eleven
+            | BetKind::Twelve => self.number.is_none(),
+            BetKind::Hardway => self.number.is_some_and(|n| HARD_NUMBERS.contains(&n)),
             BetKind::Come | BetKind::DontCome => self.number.is_none() || on_a_point,
             BetKind::ComeOdds
             | BetKind::DontComeOdds

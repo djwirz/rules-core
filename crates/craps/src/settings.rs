@@ -1,5 +1,4 @@
 //! Table settings, the pays and the commission. The defaults are the craps spec's §4 table.
-//! Hardways settings arrive with those bets.
 
 use crate::model::{Bet, BetKind, Refusal};
 
@@ -99,6 +98,7 @@ pub struct Settings {
     /// Also whether Lay bets work then.
     pub dont_come_odds_on_come_out: bool,
     pub commission: Commission,
+    pub hardways_on_come_out: bool,
 }
 
 impl Default for Settings {
@@ -119,6 +119,7 @@ impl Default for Settings {
             come_odds_on_come_out: false,
             dont_come_odds_on_come_out: true,
             commission: Commission::OnBet,
+            hardways_on_come_out: true,
         }
     }
 }
@@ -186,6 +187,14 @@ pub fn place_pays(number: i64) -> Option<(i64, i64)> {
         4 | 10 => Some((9, 5)),
         5 | 9 => Some((7, 5)),
         6 | 8 => Some((7, 6)),
+        _ => None,
+    }
+}
+
+pub fn hardway_pays(number: i64) -> Option<(i64, i64)> {
+    match number {
+        4 | 10 => Some((7, 1)),
+        6 | 8 => Some((9, 1)),
         _ => None,
     }
 }

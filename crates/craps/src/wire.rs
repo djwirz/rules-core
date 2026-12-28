@@ -33,6 +33,13 @@ impl BetKind {
             BetKind::Field => "field",
             BetKind::Buy => "buy",
             BetKind::Lay => "lay",
+            BetKind::Hardway => "hardway",
+            BetKind::AnySeven => "any_seven",
+            BetKind::AnyCraps => "any_craps",
+            BetKind::Two => "two",
+            BetKind::Three => "three",
+            BetKind::Eleven => "eleven",
+            BetKind::Twelve => "twelve",
         }
     }
 }
@@ -98,6 +105,7 @@ pub fn settings_to_value(s: &Settings) -> Value {
             Value::Bool(s.dont_come_odds_on_come_out),
         ),
         ("commission", Value::str(commission)),
+        ("hardways_on_come_out", Value::Bool(s.hardways_on_come_out)),
     ])
 }
 
@@ -144,6 +152,7 @@ pub fn settings_from_value(value: &Value) -> Result<Settings, Refusal> {
                     _ => return Err(bad(key, "\"on_bet\" or \"on_win\"").into()),
                 };
             }
+            "hardways_on_come_out" => s.hardways_on_come_out = boolean(v, key)?,
             other => {
                 return Err(Refusal::malformed(format!(
                     "settings has an unknown field \"{other}\""
@@ -192,7 +201,7 @@ pub fn state_to_value(state: &TableState) -> Value {
     ])
 }
 
-const SETTING_NAMES: [&str; 11] = [
+const SETTING_NAMES: [&str; 12] = [
     "min_bet",
     "max_bet",
     "starting_bankroll",
@@ -204,6 +213,7 @@ const SETTING_NAMES: [&str; 11] = [
     "come_odds_on_come_out",
     "dont_come_odds_on_come_out",
     "commission",
+    "hardways_on_come_out",
 ];
 
 fn at_least(value: &Value, what: &str, low: i64) -> Result<i64, Refusal> {

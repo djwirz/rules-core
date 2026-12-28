@@ -46,10 +46,10 @@ fn settings() -> impl Strategy<Value = Settings> {
     (
         (1..=10_i64, 30..=600_i64, 20..=2000_i64),
         (0..=5_i64, 0..=5_i64, 0..=10_i64, 0..=6_i64),
-        any::<[bool; 6]>(),
+        any::<[bool; 7]>(),
     )
         .prop_map(|((min_bet, max_bet, starting_bankroll), odds, flags)| {
-            let [pennsylvania, two, place, come, dont, on_win] = flags;
+            let [pennsylvania, two, place, come, dont, on_win, hard] = flags;
             Settings {
                 min_bet,
                 max_bet,
@@ -69,6 +69,7 @@ fn settings() -> impl Strategy<Value = Settings> {
                 place_on_come_out: place,
                 come_odds_on_come_out: come,
                 dont_come_odds_on_come_out: dont,
+                hardways_on_come_out: hard,
                 commission: if on_win {
                     Commission::OnWin
                 } else {
@@ -102,6 +103,12 @@ fn pays(state: &TableState, bet: Bet, total: i64) -> (i64, i64) {
         (BetKind::DontPassOdds | BetKind::DontComeOdds, Some(4)) => (1, 2),
         (BetKind::DontPassOdds | BetKind::DontComeOdds, Some(5)) => (2, 3),
         (BetKind::DontPassOdds | BetKind::DontComeOdds, Some(6)) => (5, 6),
+        (BetKind::Hardway, Some(4)) => (7, 1),
+        (BetKind::Hardway, Some(6)) => (9, 1),
+        (BetKind::AnySeven, _) => (4, 1),
+        (BetKind::AnyCraps, _) => (7, 1),
+        (BetKind::Two | BetKind::Twelve, _) => (30, 1),
+        (BetKind::Three | BetKind::Eleven, _) => (15, 1),
         (BetKind::Buy, Some(4)) => (2, 1),
         (BetKind::Buy, Some(5)) => (3, 2),
         (BetKind::Buy, Some(6)) => (6, 5),
@@ -130,6 +137,29 @@ fn fee(bet: Bet, amount: i64) -> i64 {
     if amount == 0 { 0 } else { (base / 20).max(1) }
 }
 
+/// Whether a bet that won or lost on these dice had any business to.
+fn check_decision(s: &Settlement, die1: i64, die2: i64) {
+    let total = die1 + die2;
+    let won = s.outcome == Outcome::Win;
+    let one_roll = match s.bet.kind {
+        BetKind::AnySeven => Some(total == 7),
+        BetKind::AnyCraps => Some([2, 3, 12].contains(&total)),
+        BetKind::Two => Some(total == 2),
+        BetKind::Three => Some(total == 3),
+        BetKind::Eleven => Some(total == 11),
+        BetKind::Twelve => Some(total == 12),
+        BetKind::Hardway => {
+            let number = s.bet.number.expect("a hardway has a number");
+            assert!(total == 7 || total == number, "{s:?} on {die1}+{die2}");
+            Some(total == number && die1 == die2)
+        }
+        _ => None,
+    };
+    if let Some(wins) = one_roll {
+        assert_eq!(won, wins, "{s:?} on {die1}+{die2}");
+    }
+}
+
 fn check_roll(before: &TableState, after: &TableState, settlements: &[Settlement], total: i64) {
     let mut seen = BTreeSet::new();
     let (mut paid, mut lost, mut taken) = (0, 0, 0);
@@ -153,12 +183,13 @@ fn check_roll(before: &TableState, after: &TableState, settlements: &[Settlement
             Outcome::Win => {
                 let (top, bottom) = pays(before, s.bet, total);
                 assert_eq!(s.paid * bottom, s.amount * top, "{s:?} on {total}");
-                // A winning Place, Buy, Lay or line bet stays up (craps spec §4 "After a decision").
+                // A winning Place, Buy, Lay, hardway or line bet stays up (craps spec §4 "After a decision").
                 let back = if matches!(
                     s.bet.kind,
                     BetKind::Place
                         | BetKind::Buy
                         | BetKind::Lay
+                        | BetKind::Hardway
                         | BetKind::Pass
                         | BetKind::DontPass
                 ) {
@@ -333,6 +364,9 @@ proptest! {
                 }
                 Action::Roll { die1, die2, .. } => {
                     check_roll(&state, &after, &applied.settlements, die1 + die2);
+                    for s in &applied.settlements {
+                        check_decision(s, *die1, *die2);
+                    }
                     let taken: i64 = applied.settlements.iter().map(|s| s.commission).sum();
                     prop_assert_eq!(applied.commission, taken);
                 }

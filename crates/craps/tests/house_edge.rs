@@ -386,3 +386,64 @@ fn buy_and_lay_on_both_commissions() {
         }
     }
 }
+
+#[test]
+fn hardways() {
+    for (number, expected) in [
+        (4, Ratio::new(1, 9)),
+        (6, Ratio::new(1, 11)),
+        (8, Ratio::new(1, 11)),
+        (10, Ratio::new(1, 9)),
+    ] {
+        for hardways_on_come_out in [false, true] {
+            let settings = Settings {
+                hardways_on_come_out,
+                ..roomy()
+            };
+            let spot = Bet::on(BetKind::Hardway, number);
+            let state = bet(&come_out(settings), spot, STAKE);
+            assert_eq!(edge(&state, spot), expected, "hard {number}");
+        }
+    }
+}
+
+#[test]
+fn one_roll_bets() {
+    for (kind, expected) in [
+        (BetKind::AnySeven, Ratio::new(1, 6)),
+        (BetKind::AnyCraps, Ratio::new(1, 9)),
+        (BetKind::Two, Ratio::new(5, 36)),
+        (BetKind::Three, Ratio::new(1, 9)),
+        (BetKind::Eleven, Ratio::new(1, 9)),
+        (BetKind::Twelve, Ratio::new(5, 36)),
+    ] {
+        let spot = Bet { kind, number: None };
+        let state = bet(&come_out(roomy()), spot, STAKE);
+        assert_eq!(edge(&state, spot), expected, "{kind:?}");
+    }
+}
+
+/// `expected_loss_json` answers from the core's own solver, not this one.
+#[test]
+fn the_core_gives_the_same_edges() {
+    let mut spots = vec![
+        (Bet::on(BetKind::Buy, 4), 0.05),
+        (Bet::on(BetKind::Lay, 10), 0.025),
+        (Bet::on(BetKind::Hardway, 4), 1.0 / 9.0),
+        (Bet::on(BetKind::Hardway, 8), 1.0 / 11.0),
+    ];
+    for (kind, edge) in [
+        (BetKind::AnySeven, 1.0 / 6.0),
+        (BetKind::AnyCraps, 1.0 / 9.0),
+        (BetKind::Two, 5.0 / 36.0),
+        (BetKind::Three, 1.0 / 9.0),
+        (BetKind::Eleven, 1.0 / 9.0),
+        (BetKind::Twelve, 5.0 / 36.0),
+    ] {
+        spots.push((Bet { kind, number: None }, edge));
+    }
+    for (spot, edge) in spots {
+        let found = craps::edge::house_edge(&Settings::default(), spot).expect("an edge");
+        assert!((found - edge).abs() < 1e-12, "{spot:?}: {found} not {edge}");
+    }
+}

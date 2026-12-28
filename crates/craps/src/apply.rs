@@ -243,7 +243,7 @@ fn roll(
         return Err(Refusal::rule(Rejection::BadDice, "Each die shows 1 to 6."));
     }
     let total = die1 + die2;
-    let settled = settle_roll(state, total)?;
+    let settled = settle_roll(state, die1, die2)?;
 
     let mut returns: BTreeMap<&str, i64> = BTreeMap::new();
     for s in &settled.settlements {

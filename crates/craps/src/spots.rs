@@ -121,7 +121,17 @@ pub fn check_open(state: &TableState, player: &str, bet: Bet) -> Result<(), Refu
                 ));
             }
         }
-        BetKind::Place | BetKind::Field | BetKind::Buy | BetKind::Lay => {}
+        BetKind::Place
+        | BetKind::Field
+        | BetKind::Buy
+        | BetKind::Lay
+        | BetKind::Hardway
+        | BetKind::AnySeven
+        | BetKind::AnyCraps
+        | BetKind::Two
+        | BetKind::Three
+        | BetKind::Eleven
+        | BetKind::Twelve => {}
     }
     Ok(())
 }

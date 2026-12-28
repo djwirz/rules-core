@@ -57,6 +57,26 @@ test('buy and lay with commission on a win', () => {
   assert.equal(t.bankroll(), 960 + 20 - 1)
 })
 
+test('hardways and one-roll bets', () => {
+  const t = table({})
+  t.bet('hardway', 8, 10)
+  t.bet('any_craps', null, 10)
+  t.bet('eleven', null, 10)
+  const hard = t.roll(4, 4)
+  assert.deepEqual(hard.settlements.map((s) => [s.bet.kind, s.outcome, s.paid]), [
+    ['hardway', 'win', 90],
+    ['any_craps', 'lose', 0],
+    ['eleven', 'lose', 0],
+  ])
+  assert.equal(t.roll(3, 5).settlements[0].outcome, 'lose')
+})
+
+test('hardways can be off on a come-out', () => {
+  const t = table({ hardways_on_come_out: false })
+  t.bet('hardway', 4, 10)
+  assert.deepEqual(t.roll(3, 4).settlements, [])
+})
+
 test('what buy and lay are expected to lose', () => {
   const loss = (settings, kind, amount) =>
     ok(
