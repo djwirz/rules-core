@@ -17,12 +17,14 @@
 pub mod actions;
 pub mod apply;
 pub mod events;
-pub mod json;
 pub mod model;
 pub mod settings;
 pub mod settle;
 pub mod spots;
 pub mod wire;
+
+/// Shared with craps; re-exported so the paths here stay as they were.
+pub use core_common::json;
 
 use json::{Value, write};
 use model::{Refusal, TableState};

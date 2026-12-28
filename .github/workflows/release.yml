@@ -1,6 +1,6 @@
 name: Release
 
-# A tag `vX.Y.Z` builds the wheels and the WebAssembly package and publishes them, with
+# A tag `vX.Y.Z` builds the wheels and the WebAssembly packages and publishes them, with
 # SHA256SUMS, as a GitHub Release (ADR 0003, ADR 0009). Run by hand (workflow_dispatch) it
 # builds and tests only, so a change to this file can be tried without publishing anything.
 on:
@@ -71,6 +71,12 @@ jobs:
         run: scripts/pack_wasm.sh dist
       - name: The packed package against every trace and malformed case
         run: node --test bindings/wasm/tests/*.test.mjs
+      - name: Build and pack the craps package
+        run: |
+          scripts/build_wasm.sh craps
+          scripts/pack_wasm.sh dist craps
+      - name: The packed craps package plays every dice list
+        run: node --test bindings/craps-wasm/tests/*.test.mjs
       - name: Print the tarball's hash
         run: sha256sum dist/*.tgz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -104,5 +110,5 @@ jobs:
           sha256sum *.whl *.tgz > SHA256SUMS
           cat SHA256SUMS
           gh release create "$TAG" --repo "$REPO" --title "$TAG" \
-            --notes "Wheels (crapless_core) and the WebAssembly package (crapless-core). Verify with SHA256SUMS." \
+            --notes "Wheels (crapless_core) and the WebAssembly packages (crapless-core, craps-core). Verify with SHA256SUMS." \
             *.whl *.tgz SHA256SUMS

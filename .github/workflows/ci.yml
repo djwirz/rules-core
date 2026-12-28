@@ -32,6 +32,8 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - name: conformance/ is what PROVENANCE says (copied, never edited)
         run: scripts/sync_conformance.sh --check
+      - name: strategies/ is what PROVENANCE says
+        run: scripts/check_strategies.sh
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
@@ -59,6 +61,12 @@ jobs:
         run: scripts/pack_wasm.sh "$RUNNER_TEMP/dist"
       - name: The packed package against every trace and malformed case
         run: node --test bindings/wasm/tests/*.test.mjs
+      - name: Build and pack the craps package
+        run: |
+          scripts/build_wasm.sh craps
+          scripts/pack_wasm.sh "$RUNNER_TEMP/dist" craps
+      - name: The packed craps package plays every dice list
+        run: node --test bindings/craps-wasm/tests/*.test.mjs
 
   wheel:
     runs-on: ubuntu-latest

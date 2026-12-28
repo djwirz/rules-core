@@ -1,6 +1,10 @@
 #!/bin/sh
-# Build the WebAssembly package into bindings/wasm/pkg and print the .wasm size
-# (docs/slice-8-replay.md §6). Needs the wasm-bindgen CLI at the crate's pinned version:
+# Build a WebAssembly package and print the .wasm size (docs/slice-8-replay.md §6):
+# crapless (the default) into bindings/wasm/pkg, craps into bindings/craps-wasm/pkg.
+#
+#   scripts/build_wasm.sh [crapless|craps]
+#
+# Needs the wasm-bindgen CLI at the crate's pinned version:
 #
 #   cargo install --locked wasm-bindgen-cli --version "$(scripts/build_wasm.sh --cli-version)"
 #
@@ -8,7 +12,11 @@
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-crate="$here/bindings/wasm"
+if [ "${1:-}" = "craps" ]; then
+  game=craps; crate="$here/bindings/craps-wasm"
+else
+  game=crapless; crate="$here/bindings/wasm"
+fi
 pkg="$crate/pkg"
 cli=${WASM_BINDGEN:-wasm-bindgen}
 
@@ -21,10 +29,10 @@ found=$("$cli" --version | cut -d' ' -f2)
 [ "$found" = "$pin" ] || { echo "wasm-bindgen CLI is $found, the crate pins $pin" >&2; exit 1; }
 
 cd "$here"
-cargo build --release --locked -p crapless-core-wasm --target wasm32-unknown-unknown
+cargo build --release --locked -p "$game-core-wasm" --target wasm32-unknown-unknown
 rm -rf "$pkg"
-"$cli" --target web --out-name crapless_core --out-dir "$pkg" \
-  "${CARGO_TARGET_DIR:-$here/target}/wasm32-unknown-unknown/release/crapless_core_wasm.wasm"
+"$cli" --target web --out-name "${game}_core" --out-dir "$pkg" \
+  "${CARGO_TARGET_DIR:-$here/target}/wasm32-unknown-unknown/release/${game}_core_wasm.wasm"
 cp "$crate/package.json" "$here/LICENSE" "$pkg/"
 
 node -e '
@@ -32,4 +40,4 @@ node -e '
   const raw = fs.readFileSync(process.argv[1]);
   console.log(`.wasm bytes: raw ${raw.length}, gzip ${zlib.gzipSync(raw, { level: 9 }).length}, ` +
     `brotli ${zlib.brotliCompressSync(raw).length}`);
-' "$pkg/crapless_core_bg.wasm"
+' "$pkg/${game}_core_bg.wasm"

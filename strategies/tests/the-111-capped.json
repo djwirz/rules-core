@@ -1,0 +1,14 @@
+{
+  "strategy": "the-111",
+  "covers": "A minimum of 60: presses on 6 and 8 cut to 498, the most under a maximum of 500 that pays in whole chips.",
+  "settings": { "minimum": 60, "maximum": 500, "bankroll": 5000, "odds": "3-4-5x", "field": "las_vegas" },
+  "rolls": [
+    {"bets":{},"bankroll_at_throw":5000,"dice":[6,4],"results":{},"left":{},"bankroll":5000,"point":10,"counters":{"hits":0}},
+    {"bets":{"place_5":300,"place_6":360,"place_8":360,"place_9":300},"bankroll_at_throw":3680,"dice":[3,3],"results":{"place_6":{"win":420}},"left":{"place_5":300,"place_6":360,"place_8":360,"place_9":300},"bankroll":4100,"point":10,"counters":{"hits":1}},
+    {"capped":{"place_6":576,"place_8":576},"bets":{"place_5":300,"place_6":498,"place_8":498,"place_9":300},"bankroll_at_throw":3824,"dice":[4,4],"results":{"place_8":{"win":581}},"left":{"place_5":300,"place_6":498,"place_8":498,"place_9":300},"bankroll":4405,"point":10,"counters":{"hits":2}},
+    {"capped":{"place_6":576,"place_8":576},"bets":{"place_5":480,"place_6":498,"place_8":498,"place_9":480},"bankroll_at_throw":4045,"dice":[1,1],"results":{},"left":{"place_5":480,"place_6":498,"place_8":498,"place_9":480},"bankroll":4045,"point":10,"counters":{"hits":2}},
+    {"capped":{"place_6":576,"place_8":576},"bets":{"place_5":480,"place_6":498,"place_8":498,"place_9":480},"bankroll_at_throw":4045,"dice":[5,4],"results":{"place_9":{"win":672}},"left":{"place_5":480,"place_6":498,"place_8":498,"place_9":480},"bankroll":4717,"point":10,"counters":{"hits":3}},
+    {"bets":{"place_5":300,"place_6":360,"place_8":360,"place_9":300},"bankroll_at_throw":5353,"dice":[5,2],"results":{"place_5":{"lose":300},"place_6":{"lose":360},"place_8":{"lose":360},"place_9":{"lose":300}},"left":{},"bankroll":5353,"point":null,"counters":{"hits":0}}
+  ],
+  "next": {"bets": {}, "bankroll_at_throw": 5353}
+}

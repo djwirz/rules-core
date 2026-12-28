@@ -256,6 +256,12 @@ pub enum Refusal {
     BadSettings(String),
 }
 
+impl From<core_common::read::Malformed> for Refusal {
+    fn from(bad: core_common::read::Malformed) -> Refusal {
+        Refusal::Malformed(bad.0)
+    }
+}
+
 impl Refusal {
     pub fn rule(code: Rejection, reason: impl Into<String>) -> Refusal {
         Refusal::Rule(Rejected {

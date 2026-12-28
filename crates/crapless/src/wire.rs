@@ -4,80 +4,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use core_common::read::{
+    Fields, array, bad, boolean, exactly, field, int, object, opt_int, string,
+};
+
 use crate::actions::{Action, Loose};
 use crate::json::Value;
 use crate::model::{Bet, BetKind, POINT_NUMBERS, Refusal, Seat, TableState};
 use crate::settings::{Settings, ratio};
 use crate::spots::SpotOptions;
-
-type Fields = BTreeMap<String, Value>;
-
-fn bad(what: &str, wanted: &str) -> Refusal {
-    Refusal::malformed(format!("{what} must be {wanted}"))
-}
-
-fn object<'a>(value: &'a Value, what: &str) -> Result<&'a Fields, Refusal> {
-    match value {
-        Value::Obj(fields) => Ok(fields),
-        _ => Err(bad(what, "an object")),
-    }
-}
-
-/// The object has these fields and no others.
-fn exactly(fields: &Fields, what: &str, keys: &[&str]) -> Result<(), Refusal> {
-    for key in keys {
-        if !fields.contains_key(*key) {
-            return Err(Refusal::malformed(format!("{what} has no \"{key}\"")));
-        }
-    }
-    if let Some(extra) = fields.keys().find(|k| !keys.contains(&k.as_str())) {
-        return Err(Refusal::malformed(format!(
-            "{what} has an unknown field \"{extra}\""
-        )));
-    }
-    Ok(())
-}
-
-fn field<'a>(fields: &'a Fields, key: &str) -> Result<&'a Value, Refusal> {
-    fields
-        .get(key)
-        .ok_or_else(|| Refusal::malformed(format!("\"{key}\" is missing")))
-}
-
-fn int(value: &Value, what: &str) -> Result<i64, Refusal> {
-    match value {
-        Value::Int(n) => Ok(*n),
-        _ => Err(bad(what, "a whole number")),
-    }
-}
-
-fn boolean(value: &Value, what: &str) -> Result<bool, Refusal> {
-    match value {
-        Value::Bool(b) => Ok(*b),
-        _ => Err(bad(what, "true or false")),
-    }
-}
-
-fn string<'a>(value: &'a Value, what: &str) -> Result<&'a str, Refusal> {
-    match value {
-        Value::Str(s) => Ok(s),
-        _ => Err(bad(what, "text")),
-    }
-}
-
-fn array<'a>(value: &'a Value, what: &str) -> Result<&'a Vec<Value>, Refusal> {
-    match value {
-        Value::Arr(items) => Ok(items),
-        _ => Err(bad(what, "a list")),
-    }
-}
-
-fn opt_int(value: &Value, what: &str) -> Result<Option<i64>, Refusal> {
-    match value {
-        Value::Null => Ok(None),
-        other => int(other, what).map(Some),
-    }
-}
 
 fn loose(value: &Value) -> Loose {
     match value {
@@ -159,7 +94,7 @@ pub fn settings_from_value(value: &Value) -> Result<Settings, Refusal> {
             .ok_or_else(|| Refusal::malformed(format!("place_pays has a bad number \"{key}\"")))?;
         let parts = array(pair, "a place pay")?;
         let [top, bottom] = parts.as_slice() else {
-            return Err(bad("a place pay", "a pair [numerator, denominator]"));
+            return Err(bad("a place pay", "a pair [numerator, denominator]").into());
         };
         let pay = ratio(int(top, "a place pay")?, int(bottom, "a place pay")?)
             .map_err(Refusal::malformed)?;
@@ -297,7 +232,7 @@ pub fn state_from_value(value: &Value) -> Result<TableState, Refusal> {
     let mut working = BTreeSet::new();
     for item in array(field(fields, "working")?, "working")? {
         let [player, number] = array(item, "a working entry")?.as_slice() else {
-            return Err(bad("a working entry", "a pair [player, number]"));
+            return Err(bad("a working entry", "a pair [player, number]").into());
         };
         let player = string(player, "a working player")?.to_owned();
         if !seated(&player) {

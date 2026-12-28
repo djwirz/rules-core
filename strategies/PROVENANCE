@@ -1,0 +1,17 @@
+The five strategies and their dice-list cases, copied byte for byte from
+https://github.com/djwirz/craps main at 34b39ef32eba41b54b167645581c52b74ddc7e18 (its pull request 1, merged),
+2026-12-28. Never edited here: copy them again. Checked by scripts/check_strategies.sh.
+
+files:
+961f992dde97226931af34a3eac32c1d46ea1e57bb9eff480f9264bc3f016218  arnold.json
+b72cad2a186dfe984de864dceb87a66ee11a91a51fd10559dc5770cadb149444  five-count.json
+b9a1440427cd4c37bac423f982bb92796a30152ffb0cadb60a12401130f73925  iron-cross.json
+dbaa901addf01e2c146f19d5e24d26d267ad25ff56686b6a58bd1d08fb62f22d  tests/arnold.json
+91da2170157b296c7792c99dcfd11fc41e3d4d7d5aa8edc2d7247217a504aae5  tests/five-count.json
+67adf63393d76098ea1d826f57b26217904919216cba0dc6b178fbdf1420dd23  tests/iron-cross.json
+dabfd3bf32275fcc209a5a7d1647b5f432a8000700f8b9ef4bfe6fc3e007472b  tests/the-111-capped.json
+1a01388b36affa6e256ae6342479c1a457f50128797d610bf43db4ab2db4680b  tests/the-111-short.json
+8784f95d4ce66bd15493203a6d68ecb46072523e09f32710c1299103cc7197dd  tests/the-111.json
+b2742a6055c5e1701af1587d54cdcc1c90742e78255e01884d92b2c14ab1bd89  tests/three-point-molly.json
+190e799bd0c75dec48dc9eae6cf9f22c0791fc3b344aa34e7634c1c43d70aa71  the-111.json
+d2fd472ee7736caac4e36ae24cffaee577e7bde3c833f9033ffb7990af461ac2  three-point-molly.json

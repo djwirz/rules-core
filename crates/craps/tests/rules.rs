@@ -22,6 +22,10 @@ fn on(state: &TableState, spot: Bet, total: i64) -> Option<(Outcome, i64)> {
         .map(|s| (s.outcome, s.paid))
 }
 
+fn bankroll(state: &TableState) -> i64 {
+    state.seat(A).map_or(0, |s| s.bankroll)
+}
+
 /// A table with the given point, reached with no bets on it.
 fn point_on(state: &TableState, point: i64) -> TableState {
     let after = roll(state, point).state;
@@ -52,6 +56,19 @@ fn pass_and_dont_pass_on_the_come_out() {
             "don't {total}"
         );
     }
+}
+
+#[test]
+fn a_winning_line_bet_stays_up_and_its_odds_come_down() {
+    let natural = roll(&bet(&solo(), Bet::PASS, 10), 7).state;
+    assert_eq!((natural.bet(A, Bet::PASS), bankroll(&natural)), (10, 1000));
+
+    let pointed = roll(&bet(&solo(), Bet::PASS, 10), 6).state;
+    let made = roll(&bet(&pointed, Bet::PASS_ODDS, 50), 6).state;
+    assert_eq!(made.bet(A, Bet::PASS), 10);
+    assert_eq!(made.bet(A, Bet::PASS_ODDS), 0);
+    // 10 still on the line, 10 won on it, 50 odds back with 60 won.
+    assert_eq!(bankroll(&made), 1060);
 }
 
 #[test]
@@ -417,7 +434,9 @@ fn seats_and_the_shooter() {
     let applied = roll(&state, 7);
     assert_eq!(applied.state.shooter.as_deref(), Some(B));
     assert_eq!(applied.state.seat(A).map(|s| s.bankroll), Some(990));
-    assert_eq!(applied.state.seat(B).map(|s| s.bankroll), Some(1010));
+    // B's winning Don't pass stays on the line; only the winnings are paid.
+    assert_eq!(applied.state.seat(B).map(|s| s.bankroll), Some(1000));
+    assert_eq!(applied.state.bet(B, Bet::DONT_PASS), 10);
     // Leaving: a locked bet holds you; others leave with you.
     let leave = |state: &TableState, player: &str| {
         apply(

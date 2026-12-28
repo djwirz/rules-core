@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "arnold",
+  "version": 1,
+  "name": "The Arnold",
+  "sources": [
+    { "name": "Oh Craps! strategy list", "url": "https://marconius.com/craps/allStrats.html" }
+  ],
+  "choices": [
+    "A don't come that loses to 11, or wins on 2 or 3, is replaced at once.",
+    "A don't come still on a number after the point is made stays, and no second one is added.",
+    "After a seven-out the strategy starts again."
+  ],
+  "counters": {},
+  "observe": [],
+  "rules": [
+    {
+      "when": { "point": "off" },
+      "want": [ { "spot": "pass", "amount": { "units": 1 } } ],
+      "why": "A new point is coming, so put one unit on the pass line."
+    },
+    {
+      "when": { "point": "on", "dont_come": "none" },
+      "want": [ { "spot": "dont_come", "amount": { "units": 4 } } ],
+      "why": "No don't come is up, so put four units on don't come."
+    },
+    {
+      "when": { "point": "on", "dont_come": "numbered" },
+      "want": [ { "spot": "come", "amount": { "units": 1 } } ],
+      "why": "The don't come is on a number, so add a come bet every roll."
+    }
+  ]
+}

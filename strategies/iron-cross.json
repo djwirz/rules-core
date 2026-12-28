@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "iron-cross",
+  "version": 1,
+  "name": "Iron Cross",
+  "sources": [
+    { "name": "Casino.org", "url": "https://www.casino.org/blog/iron-cross-craps/" },
+    { "name": "Oh Craps! strategy list (another version)", "url": "https://marconius.com/craps/allStrats.html" }
+  ],
+  "choices": [
+    "The plain version: no pass bet or odds, and the field stays up however often it hits. Another version does both differently."
+  ],
+  "counters": {},
+  "observe": [],
+  "rules": [
+    {
+      "when": { "point": "on" },
+      "want": [
+        { "spot": "field", "amount": { "units": 1 } },
+        { "spot": "place", "number": 5, "amount": { "units": 2 } },
+        { "spot": "place", "number": 6, "amount": { "units": 2 } },
+        { "spot": "place", "number": 8, "amount": { "units": 2 } }
+      ],
+      "why": "With a point on, cover every total but 7. A 7 loses it all, and each bet still has a house edge."
+    }
+  ]
+}

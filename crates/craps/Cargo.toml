@@ -6,6 +6,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
+# The dice generator (ADR 0013). `rng` alone: no cipher traits and no operating-system entropy.
+chacha20 = { version = "0.10.2", default-features = false, features = ["rng"] }
+core-common = { path = "../core-common" }
 
 [dev-dependencies]
 proptest = "1.12"

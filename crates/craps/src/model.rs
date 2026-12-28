@@ -171,6 +171,28 @@ pub enum Rejection {
     NotEnoughChips,
 }
 
+impl Rejection {
+    /// The code on the boundary. The names are crapless's where the meaning is the same.
+    pub fn code(self) -> &'static str {
+        match self {
+            Rejection::NotSeated => "not_seated",
+            Rejection::AlreadySeated => "already_seated",
+            Rejection::StaleRoll => "stale_roll",
+            Rejection::NotShooter => "not_shooter",
+            Rejection::BadDice => "bad_dice",
+            Rejection::BadAmount => "bad_amount",
+            Rejection::NoSuchBet => "no_such_bet",
+            Rejection::NotNow => "not_now",
+            Rejection::Locked => "locked",
+            Rejection::NoFlatBet => "no_flat_bet",
+            Rejection::UnevenAmount => "uneven_amount",
+            Rejection::BelowMinimum => "below_minimum",
+            Rejection::AboveMaximum => "above_maximum",
+            Rejection::NotEnoughChips => "not_enough_chips",
+        }
+    }
+}
+
 /// Why the rules turned an action down. `reason` is the sentence shown to a player.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rejected {
@@ -187,7 +209,22 @@ pub enum Refusal {
     BadSettings(String),
 }
 
+impl From<core_common::read::Malformed> for Refusal {
+    fn from(bad: core_common::read::Malformed) -> Refusal {
+        Refusal::Malformed(bad.0)
+    }
+}
+
 impl Refusal {
+    /// The `code` and `reason` the boundary answers with.
+    pub fn parts(&self) -> (&'static str, &str) {
+        match self {
+            Refusal::Rule(rejected) => (rejected.code.code(), &rejected.reason),
+            Refusal::Malformed(reason) => ("malformed", reason),
+            Refusal::BadSettings(reason) => ("bad_settings", reason),
+        }
+    }
+
     pub fn rule(code: Rejection, reason: impl Into<String>) -> Refusal {
         Refusal::Rule(Rejected {
             code,
