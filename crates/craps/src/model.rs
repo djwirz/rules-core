@@ -22,10 +22,14 @@ pub enum BetKind {
     DontComeOdds,
     Place,
     Field,
+    /// A number to roll before a 7, at true odds, less commission.
+    Buy,
+    /// A 7 to roll before the number, at true odds, less commission.
+    Lay,
 }
 
 impl BetKind {
-    pub const ALL: [BetKind; 10] = [
+    pub const ALL: [BetKind; 12] = [
         BetKind::Pass,
         BetKind::DontPass,
         BetKind::PassOdds,
@@ -36,6 +40,8 @@ impl BetKind {
         BetKind::DontComeOdds,
         BetKind::Place,
         BetKind::Field,
+        BetKind::Buy,
+        BetKind::Lay,
     ];
 }
 
@@ -77,7 +83,11 @@ impl Bet {
             | BetKind::DontPassOdds
             | BetKind::Field => self.number.is_none(),
             BetKind::Come | BetKind::DontCome => self.number.is_none() || on_a_point,
-            BetKind::ComeOdds | BetKind::DontComeOdds | BetKind::Place => on_a_point,
+            BetKind::ComeOdds
+            | BetKind::DontComeOdds
+            | BetKind::Place
+            | BetKind::Buy
+            | BetKind::Lay => on_a_point,
         }
     }
 }
@@ -151,6 +161,8 @@ pub struct Settlement {
     pub paid: i64,
     /// Chips moved from the table back to the bankroll.
     pub returned: i64,
+    /// Commission the house takes from the bankroll on this decision (a winning Buy or Lay).
+    pub commission: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

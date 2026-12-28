@@ -1,7 +1,7 @@
 //! What may be put on a spot, or taken off it. `apply` validates with this.
 
 use crate::model::{Bet, BetKind, Refusal, Rejection, TableState, mul};
-use crate::settings::{lay_odds, place_pays, true_odds};
+use crate::settings::{charge, lay_odds, place_pays, true_odds};
 
 /// The flat bet behind an odds bet.
 pub fn flat_of(odds: Bet) -> Option<Bet> {
@@ -45,7 +45,7 @@ pub fn is_reduce_only(state: &TableState, bet: Bet) -> bool {
     }
 }
 
-/// The number an odds or Place bet is on: the point for line odds.
+/// The number an odds, Place, Buy or Lay bet is on: the point for line odds.
 fn number_for(state: &TableState, bet: Bet) -> Option<i64> {
     match bet.kind {
         BetKind::PassOdds | BetKind::DontPassOdds => state.point,
@@ -57,8 +57,8 @@ fn number_for(state: &TableState, bet: Bet) -> Option<i64> {
 pub fn step_of(state: &TableState, bet: Bet) -> i64 {
     let number = number_for(state, bet);
     let pays = match bet.kind {
-        BetKind::PassOdds | BetKind::ComeOdds => number.and_then(true_odds),
-        BetKind::DontPassOdds | BetKind::DontComeOdds => number.and_then(lay_odds),
+        BetKind::PassOdds | BetKind::ComeOdds | BetKind::Buy => number.and_then(true_odds),
+        BetKind::DontPassOdds | BetKind::DontComeOdds | BetKind::Lay => number.and_then(lay_odds),
         BetKind::Place => number.and_then(place_pays),
         _ => None,
     };
@@ -121,7 +121,7 @@ pub fn check_open(state: &TableState, player: &str, bet: Bet) -> Result<(), Refu
                 ));
             }
         }
-        BetKind::Place | BetKind::Field => {}
+        BetKind::Place | BetKind::Field | BetKind::Buy | BetKind::Lay => {}
     }
     Ok(())
 }
@@ -175,6 +175,23 @@ pub fn check_change(
     Ok(())
 }
 
+/// The most, up to `most`, that the bankroll can make the spot hold, commission included.
+fn affordable(state: &TableState, bet: Bet, held: i64, bankroll: i64, most: i64) -> i64 {
+    let top = most.min(held.saturating_add(bankroll));
+    // The cost only rises with the amount, so halve the gap between what fits and what may not.
+    let (mut fits, mut over) = (held.min(top), top);
+    while fits < over {
+        let middle = over - (over - fits) / 2;
+        let cost = (middle - held).saturating_add(charge(&state.settings, bet, held, middle));
+        if cost <= bankroll {
+            fits = middle;
+        } else {
+            over = middle - 1;
+        }
+    }
+    fits
+}
+
 /// What a caller may do with one spot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpotOptions {
@@ -208,7 +225,7 @@ pub fn spot_options(state: &TableState, player: &str, bet: Bet) -> Result<SpotOp
         match check_open(state, player, bet) {
             Ok(()) => {
                 let (least, most) = table_bounds(state, player, bet)?;
-                Some((least, most.min(held.saturating_add(seat.bankroll))))
+                Some((least, affordable(state, bet, held, seat.bankroll, most)))
             }
             Err(Refusal::Rule(_)) => None,
             Err(other) => return Err(other),

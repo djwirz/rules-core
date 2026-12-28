@@ -260,3 +260,37 @@ proptest! {
         }
     }
 }
+
+/// bindings/craps-wasm/tests/bets.test.mjs holds the package to the same numbers.
+#[test]
+fn buy_and_lay_through_the_boundary() {
+    let loss = |settings: &str, kind: &str, amount: u32| {
+        let bet = format!("{{\"kind\":\"{kind}\",\"number\":4}}");
+        number(&get(
+            &answer(&craps::expected_loss_json(settings, &bet, amount)),
+            "expected_loss_micro",
+        ))
+    };
+    assert_eq!(loss("{}", "buy", 20), 1_000_000);
+    assert_eq!(loss("{}", "lay", 40), 1_000_000);
+    let on_win = r#"{"commission":"on_win"}"#;
+    assert_eq!(loss(on_win, "buy", 20), 333_333);
+    assert_eq!(loss(on_win, "lay", 40), 666_667);
+    // Rounded down: 39 pays the commission of 20.
+    assert_eq!(loss("{}", "buy", 39), 1_000_000);
+    assert_eq!(
+        code(&craps::expected_loss_json(
+            "{}",
+            r#"{"kind":"lay","number":4}"#,
+            3
+        )),
+        "malformed"
+    );
+
+    let state = seated("{}");
+    let placed = craps::apply_json(
+        &state,
+        r#"{"type":"set_bet","player":"p","bet":{"kind":"buy","number":4},"amount":40,"roll_number":0}"#,
+    );
+    assert_eq!(number(&get(&answer(&placed), "commission")), 2);
+}

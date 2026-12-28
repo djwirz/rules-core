@@ -6,8 +6,9 @@ The package is `craps-core`, built by `scripts/build_wasm.sh craps` from `bindin
 |---|---|
 | `rules_version()` | the number for a saved run's `rules_version` |
 | `new_table_json(settings)` | `state` |
-| `apply_json(state, action)` | `state`, `settlements`, `roll` |
+| `apply_json(state, action)` | `state`, `settlements`, `roll`, `commission` |
 | `spot_options_json(state, player, bet)` | `options`: `amount`, `step`, `low`, `high`, `removable` |
+| `expected_loss_json(settings, bet, amount)` | `expected_loss_micro` |
 | `start_json(strategy)` | `memory` |
 | `observe_json(strategy, memory, roll)` | `memory` |
 | `decide_json(strategy, state, player, memory)` | `actions`, `capped`, `short`, `stop` |
@@ -41,7 +42,9 @@ Call `observe_json` after every roll, whoever placed the bets, so the counters s
 ## Settings
 Any of these; `{}` is the default table. A state holds all of them.
 
-`min_bet`, `max_bet`, `starting_bankroll`, `odds: {four_ten, five_nine, six_eight}`, `lay_multiple`, `field_pays: "las_vegas" | "pennsylvania"`, `barred: 2 | 12`, `place_on_come_out`, `come_odds_on_come_out`, `dont_come_odds_on_come_out`.
+`min_bet`, `max_bet`, `starting_bankroll`, `odds: {four_ten, five_nine, six_eight}`, `lay_multiple`, `field_pays: "las_vegas" | "pennsylvania"`, `barred: 2 | 12`, `place_on_come_out`, `come_odds_on_come_out`, `dont_come_odds_on_come_out`, `commission: "on_bet" | "on_win"`.
+
+`place_on_come_out` covers buy bets too, and `dont_come_odds_on_come_out` lay bets.
 
 ## State, bets, actions
 ```
@@ -49,12 +52,16 @@ state = {settings, seats:[{player, bankroll}], shooter, point, roll_number,
          bets:[{seat, bet, amount}]}
 bet   = {kind, number}
 ```
-`kind`: `pass`, `dont_pass`, `pass_odds`, `dont_pass_odds`, `come`, `dont_come`, `come_odds`, `dont_come_odds`, `place`, `field`. `number` is `null` for the line bets, their odds, the field, and a come or don't come bet still travelling.
+`kind`: `pass`, `dont_pass`, `pass_odds`, `dont_pass_odds`, `come`, `dont_come`, `come_odds`, `dont_come_odds`, `place`, `field`, `buy`, `lay`. `number` is `null` for the line bets, their odds, the field, and a come or don't come bet still travelling.
 
 Actions: `{type:"join"|"leave"|"refill", player}`, `{type:"set_bet", player, bet, amount, roll_number}` (the total wanted on the spot; 0 takes it down) and `{type:"roll", player, die1, die2, roll_number}`.
 
 ## What a roll returns
-`settlements`: `{player, bet, outcome, amount, paid, returned}`, with `outcome` one of `win`, `lose`, `push`, `returned`, `moved`. `bet` and `amount` are as they stood when the dice landed. `paid` is the winnings; `returned` is stake coming back to the bankroll. A `moved` come or don't come bet goes to the roll's total. A pass bet taking the point is not a settlement: read `state.point`.
+`settlements`: `{player, bet, outcome, amount, paid, returned, commission}`, with `outcome` one of `win`, `lose`, `push`, `returned`, `moved`. `bet` and `amount` are as they stood when the dice landed. `paid` is the winnings; `returned` is stake coming back to the bankroll; `commission` is what the house takes from it (a winning buy or lay bet, [ADR 0015](adr/0015-craps-commission.md)), so the bankroll gains `paid + returned - commission`. A `moved` come or don't come bet goes to the roll's total. A pass bet taking the point is not a settlement: read `state.point`.
+
+`commission` beside `state` is what the action took in all: on placing a buy or lay bet, or from a roll's winners. `spot_options` allows for it in `high`.
+
+`expected_loss_json` gives what `amount` on a spot is expected to lose each time it is decided, in millionths of a chip, commission included; `amount` is a number, and must be one the spot pays out evenly.
 
 `roll`: `{die1, die2, total, point, seven_out}`, where `point` is the one the dice were thrown at. It is `null` for other actions.
 

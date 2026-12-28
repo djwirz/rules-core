@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 use common::*;
 use craps::spots::{flat_of, step_of};
 use craps::{
-    Action, Barred, Bet, BetKind, FieldPays, OddsMultiples, Outcome, Settings, Settlement,
-    TableState, apply, spot_options,
+    Action, Barred, Bet, BetKind, Commission, FieldPays, OddsMultiples, Outcome, Settings,
+    Settlement, TableState, apply, spot_options,
 };
 use proptest::prelude::*;
 use proptest::test_runner::FileFailurePersistence;
@@ -46,10 +46,10 @@ fn settings() -> impl Strategy<Value = Settings> {
     (
         (1..=10_i64, 30..=600_i64, 20..=2000_i64),
         (0..=5_i64, 0..=5_i64, 0..=10_i64, 0..=6_i64),
-        any::<[bool; 5]>(),
+        any::<[bool; 6]>(),
     )
         .prop_map(|((min_bet, max_bet, starting_bankroll), odds, flags)| {
-            let [pennsylvania, two, place, come, dont] = flags;
+            let [pennsylvania, two, place, come, dont, on_win] = flags;
             Settings {
                 min_bet,
                 max_bet,
@@ -69,6 +69,11 @@ fn settings() -> impl Strategy<Value = Settings> {
                 place_on_come_out: place,
                 come_odds_on_come_out: come,
                 dont_come_odds_on_come_out: dont,
+                commission: if on_win {
+                    Commission::OnWin
+                } else {
+                    Commission::OnBet
+                },
             }
         })
 }
@@ -97,6 +102,12 @@ fn pays(state: &TableState, bet: Bet, total: i64) -> (i64, i64) {
         (BetKind::DontPassOdds | BetKind::DontComeOdds, Some(4)) => (1, 2),
         (BetKind::DontPassOdds | BetKind::DontComeOdds, Some(5)) => (2, 3),
         (BetKind::DontPassOdds | BetKind::DontComeOdds, Some(6)) => (5, 6),
+        (BetKind::Buy, Some(4)) => (2, 1),
+        (BetKind::Buy, Some(5)) => (3, 2),
+        (BetKind::Buy, Some(6)) => (6, 5),
+        (BetKind::Lay, Some(4)) => (1, 2),
+        (BetKind::Lay, Some(5)) => (2, 3),
+        (BetKind::Lay, Some(6)) => (5, 6),
         (BetKind::Place, Some(4)) => (9, 5),
         (BetKind::Place, Some(5)) => (7, 5),
         (BetKind::Place, Some(6)) => (7, 6),
@@ -104,9 +115,24 @@ fn pays(state: &TableState, bet: Bet, total: i64) -> (i64, i64) {
     }
 }
 
+/// §4's commission, written out again: 5% of a Buy bet or of a Lay bet's possible win, rounded
+/// down and at least 1.
+fn fee(bet: Bet, amount: i64) -> i64 {
+    let base = match bet.kind {
+        BetKind::Buy => amount,
+        BetKind::Lay => match bet.number {
+            Some(4 | 10) => amount / 2,
+            Some(5 | 9) => amount * 2 / 3,
+            _ => amount * 5 / 6,
+        },
+        _ => return 0,
+    };
+    if amount == 0 { 0 } else { (base / 20).max(1) }
+}
+
 fn check_roll(before: &TableState, after: &TableState, settlements: &[Settlement], total: i64) {
     let mut seen = BTreeSet::new();
-    let (mut paid, mut lost) = (0, 0);
+    let (mut paid, mut lost, mut taken) = (0, 0, 0);
     for s in settlements {
         assert!(
             seen.insert((s.player.clone(), s.bet)),
@@ -115,14 +141,26 @@ fn check_roll(before: &TableState, after: &TableState, settlements: &[Settlement
         assert_eq!(s.amount, before.bet(&s.player, s.bet), "{s:?}");
         assert!(s.amount > 0);
         paid += s.paid;
+        taken += s.commission;
+        let due = if s.outcome == Outcome::Win {
+            fee(s.bet, s.amount)
+        } else {
+            0
+        };
+        assert_eq!(s.commission, due, "{s:?}");
+        assert!(s.commission <= s.paid, "{s:?}");
         match s.outcome {
             Outcome::Win => {
                 let (top, bottom) = pays(before, s.bet, total);
                 assert_eq!(s.paid * bottom, s.amount * top, "{s:?} on {total}");
-                // A winning Place or line bet stays up (craps spec §4 "After a decision").
+                // A winning Place, Buy, Lay or line bet stays up (craps spec §4 "After a decision").
                 let back = if matches!(
                     s.bet.kind,
-                    BetKind::Place | BetKind::Pass | BetKind::DontPass
+                    BetKind::Place
+                        | BetKind::Buy
+                        | BetKind::Lay
+                        | BetKind::Pass
+                        | BetKind::DontPass
                 ) {
                     0
                 } else {
@@ -138,7 +176,11 @@ fn check_roll(before: &TableState, after: &TableState, settlements: &[Settlement
             Outcome::Push | Outcome::Moved => assert_eq!((s.paid, s.returned), (0, 0), "{s:?}"),
         }
     }
-    assert_eq!(chips(after), chips(before) + paid - lost, "chips add up");
+    assert_eq!(
+        chips(after),
+        chips(before) + paid - lost - taken,
+        "chips add up"
+    );
     // Whatever was not settled is where it was.
     for ((player, bet), amount) in &before.bets {
         if !seen.contains(&(player.clone(), *bet)) {
@@ -280,9 +322,19 @@ proptest! {
             let Ok(applied) = result else { continue };
             let after = applied.state;
             match &action {
-                Action::SetBet { .. } => prop_assert_eq!(chips(&after), chips(&state)),
+                Action::SetBet { player, bet, amount, .. } => {
+                    let due = if settings.commission == Commission::OnBet {
+                        (fee(*bet, *amount) - fee(*bet, state.bet(player, *bet))).max(0)
+                    } else {
+                        0
+                    };
+                    prop_assert_eq!(applied.commission, due);
+                    prop_assert_eq!(chips(&after), chips(&state) - due);
+                }
                 Action::Roll { die1, die2, .. } => {
                     check_roll(&state, &after, &applied.settlements, die1 + die2);
+                    let taken: i64 = applied.settlements.iter().map(|s| s.commission).sum();
+                    prop_assert_eq!(applied.commission, taken);
                 }
                 Action::Join { .. } => {
                     prop_assert_eq!(chips(&after), chips(&state) + settings.starting_bankroll);

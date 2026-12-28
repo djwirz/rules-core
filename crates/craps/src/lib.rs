@@ -1,4 +1,4 @@
-//! Craps core: pass, don't pass, come, don't come, odds taken and laid, place and field;
+//! Craps core: pass, don't pass, come, don't come, odds taken and laid, place, field, buy and lay;
 //! strategies (`observe` and `decide`), seeded dice, many runs and the text boundary.
 //! What the bets do is the craps repo's `docs/spec.md` §4; how this crate reads the points it
 //! leaves open is `docs/craps.md` here.
@@ -31,11 +31,11 @@ pub mod wire;
 pub use apply::{Action, Applied, apply};
 pub use boundary::{
     RULES_VERSION, apply_json, batch_json, batch_summary_json, compare_json, decide_json,
-    new_table_json, observe_json, spot_options_json, start_json, throw_json,
+    expected_loss_json, new_table_json, observe_json, spot_options_json, start_json, throw_json,
 };
 pub use model::{
     Bet, BetKind, Outcome, POINT_NUMBERS, Refusal, Rejected, Rejection, Seat, Settlement,
     TableState,
 };
-pub use settings::{Barred, FieldPays, OddsMultiples, Settings};
+pub use settings::{Barred, Commission, FieldPays, OddsMultiples, Settings, commission};
 pub use spots::{SpotOptions, spot_options};
