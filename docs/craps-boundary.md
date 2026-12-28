@@ -42,7 +42,7 @@ Call `observe_json` after every roll, whoever placed the bets, so the counters s
 ## Settings
 Any of these; `{}` is the default table. A state holds all of them.
 
-`min_bet`, `max_bet`, `starting_bankroll`, `odds: {four_ten, five_nine, six_eight}`, `lay_multiple`, `field_pays: "las_vegas" | "pennsylvania"`, `barred: 2 | 12`, `place_on_come_out`, `come_odds_on_come_out`, `dont_come_odds_on_come_out`, `commission: "on_bet" | "on_win"`.
+`min_bet`, `max_bet`, `starting_bankroll`, `odds: {four_ten, five_nine, six_eight}`, `lay_multiple`, `field_pays: "las_vegas" | "pennsylvania"`, `barred: 2 | 12`, `place_on_come_out`, `come_odds_on_come_out`, `dont_come_odds_on_come_out`, `commission: "on_bet" | "on_win"`, `hardways_on_come_out`.
 
 `place_on_come_out` covers buy bets too, and `dont_come_odds_on_come_out` lay bets.
 
@@ -52,7 +52,7 @@ state = {settings, seats:[{player, bankroll}], shooter, point, roll_number,
          bets:[{seat, bet, amount}]}
 bet   = {kind, number}
 ```
-`kind`: `pass`, `dont_pass`, `pass_odds`, `dont_pass_odds`, `come`, `dont_come`, `come_odds`, `dont_come_odds`, `place`, `field`, `buy`, `lay`. `number` is `null` for the line bets, their odds, the field, and a come or don't come bet still travelling.
+`kind`: `pass`, `dont_pass`, `pass_odds`, `dont_pass_odds`, `come`, `dont_come`, `come_odds`, `dont_come_odds`, `place`, `field`, `buy`, `lay`, `hardway`, `any_seven`, `any_craps`, `two`, `three`, `eleven`, `twelve`. `number` is `null` for the line bets, their odds, the field, the one-roll bets, and a come or don't come bet still travelling.
 
 Actions: `{type:"join"|"leave"|"refill", player}`, `{type:"set_bet", player, bet, amount, roll_number}` (the total wanted on the spot; 0 takes it down) and `{type:"roll", player, die1, die2, roll_number}`.
 

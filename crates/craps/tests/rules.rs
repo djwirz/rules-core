@@ -658,3 +658,103 @@ fn what_buy_and_lay_take() {
     assert_eq!(refused(&state, spot, 41), Rejection::NotEnoughChips);
     assert_eq!(placing(&state, spot, 40).1, 2);
 }
+
+/// Every way the two dice can fall.
+fn throws() -> impl Iterator<Item = (i64, i64)> {
+    (1..=6).flat_map(|a| (1..=6).map(move |b| (a, b)))
+}
+
+fn on_dice(state: &TableState, spot: Bet, (die1, die2): (i64, i64)) -> Option<(Outcome, i64, i64)> {
+    roll_dice(state, die1, die2)
+        .settlements
+        .iter()
+        .find(|s| s.bet == spot)
+        .map(|s| (s.outcome, s.paid, s.returned))
+}
+
+#[test]
+fn hardways_on_every_throw_on_and_off_the_come_out() {
+    for (number, pays) in [(4, 70), (6, 90), (8, 90), (10, 70)] {
+        let spot = Bet::on(BetKind::Hardway, number);
+        for hardways_on_come_out in [false, true] {
+            let settings = Settings {
+                hardways_on_come_out,
+                ..Settings::default()
+            };
+            let come_out = bet(&table(settings, &[A]), spot, 10);
+            let other = if number == 6 { 8 } else { 6 };
+            let pointed = point_on(&bet(&come_out, spot, 0), other);
+            let pointed = bet(&pointed, spot, 10);
+            for (die1, die2) in throws() {
+                let total = die1 + die2;
+                let call = if total == number && die1 == die2 {
+                    Some((Win, pays, 0))
+                } else if total == number || total == 7 {
+                    Some((Lose, 0, 0))
+                } else {
+                    None
+                };
+                let at = format!("hard {number}, {die1}+{die2}");
+                assert_eq!(on_dice(&pointed, spot, (die1, die2)), call, "{at}");
+                let off = if hardways_on_come_out { call } else { None };
+                assert_eq!(
+                    on_dice(&come_out, spot, (die1, die2)),
+                    off,
+                    "{at}, come-out"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn one_roll_bets_on_every_throw_come_down_either_way() {
+    let cases: [(BetKind, &[i64], i64); 6] = [
+        (BetKind::AnySeven, &[7], 40),
+        (BetKind::AnyCraps, &[2, 3, 12], 70),
+        (BetKind::Two, &[2], 300),
+        (BetKind::Three, &[3], 150),
+        (BetKind::Eleven, &[11], 150),
+        (BetKind::Twelve, &[12], 300),
+    ];
+    for (kind, wins, pays) in cases {
+        let spot = Bet { kind, number: None };
+        let come_out = bet(&solo(), spot, 10);
+        let pointed = bet(&point_on(&solo(), 6), spot, 10);
+        for state in [come_out, pointed] {
+            for dice in throws() {
+                let call = if wins.contains(&(dice.0 + dice.1)) {
+                    (Win, pays, 10)
+                } else {
+                    (Lose, 0, 0)
+                };
+                assert_eq!(on_dice(&state, spot, dice), Some(call), "{kind:?} {dice:?}");
+                assert_eq!(roll_dice(&state, dice.0, dice.1).state.bet(A, spot), 0);
+            }
+        }
+    }
+}
+
+#[test]
+fn what_the_middle_bets_take() {
+    let hard = Bet::on(BetKind::Hardway, 4);
+    let two = Bet {
+        kind: BetKind::Two,
+        number: None,
+    };
+    for spot in [hard, two] {
+        let options = spot_options(&solo(), A, spot).expect("options");
+        assert_eq!(
+            (options.step, options.low, options.high),
+            (1, Some(5), Some(500))
+        );
+        assert_eq!(refused(&solo(), spot, 4), Rejection::BelowMinimum);
+        // Free to change and to take down.
+        let state = bet(&bet(&solo(), spot, 20), spot, 7);
+        assert_eq!(bet(&state, spot, 0).bet(A, spot), 0);
+    }
+    for number in [5, 9] {
+        let spot = Bet::on(BetKind::Hardway, number);
+        assert_eq!(refused(&solo(), spot, 10), Rejection::NoSuchBet);
+    }
+}

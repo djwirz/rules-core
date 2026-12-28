@@ -294,3 +294,26 @@ fn buy_and_lay_through_the_boundary() {
     );
     assert_eq!(number(&get(&answer(&placed), "commission")), 2);
 }
+
+/// Hardways and one-roll bets by their boundary names, and dice that decide them.
+#[test]
+fn hardways_and_one_roll_bets_through_the_boundary() {
+    let mut state = seated("{}");
+    for (kind, number) in [("hardway", "8"), ("eleven", "null"), ("any_craps", "null")] {
+        state = act(
+            &state,
+            &format!(
+                "{{\"type\":\"set_bet\",\"player\":\"p\",\"bet\":{{\"kind\":\"{kind}\",\"number\":{number}}},\"amount\":10,\"roll_number\":0}}"
+            ),
+        );
+    }
+    let thrown = craps::apply_json(
+        &state,
+        r#"{"type":"roll","player":"p","die1":4,"die2":4,"roll_number":0}"#,
+    );
+    let paid: Vec<i64> = items(&get(&answer(&thrown), "settlements"))
+        .iter()
+        .map(|s| number(&get(s, "paid")))
+        .collect();
+    assert_eq!(paid, [90, 0, 0]);
+}

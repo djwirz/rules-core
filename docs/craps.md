@@ -2,7 +2,7 @@
 
 What the bets do is the craps repo's [`docs/spec.md`](https://github.com/djwirz/craps/blob/main/docs/spec.md) §4 ([ADR 0011](adr/0011-craps-is-its-own-crate.md)). The code is `crates/craps`, pure: `apply` and `spot_options`, strategies (`observe` and `decide`), seeded dice ([ADR 0013](adr/0013-craps-dice-chacha20.md)), many runs and comparing ([ADR 0014](adr/0014-craps-many-runs.md)), and the text boundary the page calls ([craps-boundary.md](craps-boundary.md)).
 
-**Built (slices 1a and 1b, and the first part of slice 5):** Pass, Don't pass, Come, Don't come, odds taken and laid, Place, Field, Buy, Lay; several seats; the table settings those bets need; the five strategies' dice lists (`strategies/`), played natively and in the WebAssembly package. The core part of the craps spec's slice 4 (many runs and comparing) is built and not yet released. **Not built:** hardways and propositions.
+**Built (slices 1a, 1b and 5):** Pass, Don't pass, Come, Don't come, odds taken and laid, Place, Field, Buy, Lay, hardways, any seven, any craps, 2, 3, 11, 12; several seats; the table settings those bets need; the five strategies' dice lists (`strategies/`), played natively and in the WebAssembly package. The core part of the craps spec's slice 4 (many runs and comparing) is built and not yet released. **Not built:** horn, C&E and hop bets, which the spec does not list.
 
 ## Where that spec is silent or unclear, as built
 Each of these is a choice made here, open to change.
@@ -19,7 +19,8 @@ Each of these is a choice made here, open to change.
 - Refill tops a bankroll up to the starting bankroll and never lowers it.
 - Buy and lay take 4, 5, 6, 8, 9 and 10, and the table minimum and maximum on the bet itself (not on what a lay would win).
 - A winning buy or lay bet stays up, like a Place bet. Commission: [ADR 0015](adr/0015-craps-commission.md).
-- No shipped strategy makes a buy or lay bet, and the strategy format has no word for them.
+- Hardways and one-roll bets: [ADR 0016](adr/0016-craps-middle-bets.md).
+- No shipped strategy makes a buy, lay, hardway or one-roll bet, and the strategy format has no word for them.
 
 ## Many runs
 - A run in a batch gets no refill: it ends when it runs short (spec §5). A bankroll line as a stop rule is not in the batch; the number of throws is.

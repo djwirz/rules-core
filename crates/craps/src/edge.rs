@@ -87,7 +87,7 @@ fn throws(settings: &Settings, (point, bet): At, stake: i64) -> Result<Node, Ref
     for die1 in 1..=6 {
         for die2 in 1..=6 {
             let total = die1 + die2;
-            let settled = settle_roll(&state, total)?;
+            let settled = settle_roll(&state, die1, die2)?;
             // What a win leaves. Commission on placing is counted once, by the caller; what a
             // win takes then is for the next decision.
             let won = |paid: i64, taken: i64| match settings.commission {

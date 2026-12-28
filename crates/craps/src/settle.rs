@@ -1,9 +1,10 @@
-//! What a roll does to each bet on the table (craps spec §4).
+//! What a roll does to each bet on the table (craps spec §4). Hardways need both dice, not just
+//! the total.
 
 use std::collections::BTreeMap;
 
 use crate::model::{Bet, BetKind, Outcome, POINT_NUMBERS, Refusal, Settlement, TableState};
-use crate::settings::{FieldPays, commission, lay_odds, place_pays, true_odds};
+use crate::settings::{FieldPays, commission, hardway_pays, lay_odds, place_pays, true_odds};
 
 pub struct Settled {
     pub settlements: Vec<Settlement>,
@@ -27,21 +28,27 @@ pub fn point_after(point: Option<i64>, total: i64) -> Option<i64> {
 }
 
 /// Decide every bet once, against the table as it stood before the roll.
-pub fn settle_roll(state: &TableState, total: i64) -> Result<Settled, Refusal> {
+pub fn settle_roll(state: &TableState, die1: i64, die2: i64) -> Result<Settled, Refusal> {
+    let total = die1.saturating_add(die2);
     let mut settlements = Vec::new();
     let mut remaining = state.bets.clone();
     let mut moves: Vec<(String, Bet, i64)> = Vec::new();
 
     for (key, &amount) in &state.bets {
         let (player, bet) = key;
-        let Some(call) = decide(state, total, *bet)? else {
+        let Some(call) = decide(state, total, die1 == die2, *bet)? else {
             continue;
         };
-        // A winning Place, Buy, Lay or line bet stays up and only the winnings are collected; every other
+        // A winning Place, Buy, Lay, hardway or line bet stays up and only the winnings are collected; every other
         // decided bet, line odds included, comes off the table.
         let stays = matches!(
             bet.kind,
-            BetKind::Place | BetKind::Buy | BetKind::Lay | BetKind::Pass | BetKind::DontPass
+            BetKind::Place
+                | BetKind::Buy
+                | BetKind::Lay
+                | BetKind::Hardway
+                | BetKind::Pass
+                | BetKind::DontPass
         );
         let (outcome, paid, returned) = match call {
             Call::Win(pays) => (
@@ -110,7 +117,7 @@ fn winnings(amount: i64, (top, bottom): (i64, i64)) -> Result<i64, Refusal> {
 }
 
 /// `None` leaves the bet as it is.
-fn decide(state: &TableState, total: i64, bet: Bet) -> Result<Option<Call>, Refusal> {
+fn decide(state: &TableState, total: i64, pair: bool, bet: Bet) -> Result<Option<Call>, Refusal> {
     let settings = &state.settings;
     let come_out = state.point.is_none();
     let barred = total == settings.barred.total();
@@ -127,6 +134,14 @@ fn decide(state: &TableState, total: i64, bet: Bet) -> Result<Option<Call>, Refu
         pair.ok_or_else(|| Refusal::malformed("no payout for that number"))
     };
     let even = (1, 1);
+    // A one-roll bet: decided by this throw, whatever it is.
+    let one_roll = |won: bool, to_one: i64| {
+        Some(if won {
+            Call::Win((to_one, 1))
+        } else {
+            Call::Lose
+        })
+    };
     let travels = || POINT_NUMBERS.contains(&total).then_some(Call::Moved);
     // Win on `win`, lose on `lose`, otherwise wait.
     let race = |win: i64, lose: i64, pair: (i64, i64)| {
@@ -228,5 +243,24 @@ fn decide(state: &TableState, total: i64, bet: Bet) -> Result<Option<Call>, Refu
             3 | 4 | 9 | 10 | 11 => Call::Win(even),
             _ => Call::Lose,
         }),
+        BetKind::Hardway => {
+            let n = number()?;
+            let pair_pays = pays(hardway_pays(n))?;
+            if come_out && !settings.hardways_on_come_out {
+                None
+            } else if total == n && pair {
+                Some(Call::Win(pair_pays))
+            } else if total == n || total == 7 {
+                Some(Call::Lose)
+            } else {
+                None
+            }
+        }
+        BetKind::AnySeven => one_roll(total == 7, 4),
+        BetKind::AnyCraps => one_roll(matches!(total, 2 | 3 | 12), 7),
+        BetKind::Two => one_roll(total == 2, 30),
+        BetKind::Three => one_roll(total == 3, 15),
+        BetKind::Eleven => one_roll(total == 11, 15),
+        BetKind::Twelve => one_roll(total == 12, 30),
     })
 }
