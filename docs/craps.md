@@ -1,8 +1,8 @@
 # Craps in the core
 
-What the bets do is the craps repo's [`docs/spec.md`](https://github.com/djwirz/craps/blob/main/docs/spec.md) §4 ([ADR 0011](adr/0011-craps-is-its-own-crate.md)). The code is `crates/craps`, pure: `apply` and `spot_options`, strategies (`observe` and `decide`), seeded dice ([ADR 0013](adr/0013-craps-dice-chacha20.md)), and the text boundary the page calls ([craps-boundary.md](craps-boundary.md)).
+What the bets do is the craps repo's [`docs/spec.md`](https://github.com/djwirz/craps/blob/main/docs/spec.md) §4 ([ADR 0011](adr/0011-craps-is-its-own-crate.md)). The code is `crates/craps`, pure: `apply` and `spot_options`, strategies (`observe` and `decide`), seeded dice ([ADR 0013](adr/0013-craps-dice-chacha20.md)), many runs and comparing ([ADR 0014](adr/0014-craps-many-runs.md)), and the text boundary the page calls ([craps-boundary.md](craps-boundary.md)).
 
-**Built (slices 1a and 1b):** Pass, Don't pass, Come, Don't come, odds taken and laid, Place, Field; several seats; the table settings those bets need; the five strategies' dice lists (`strategies/`), played natively and in the WebAssembly package. **Not built:** a release holding the package; buy, lay, hardways, propositions and commission (later).
+**Built (slices 1a and 1b):** Pass, Don't pass, Come, Don't come, odds taken and laid, Place, Field; several seats; the table settings those bets need; the five strategies' dice lists (`strategies/`), played natively and in the WebAssembly package. The core part of the craps spec's slice 4 (many runs and comparing) is built and not yet released. **Not built:** buy, lay, hardways, propositions and commission (later).
 
 ## Where that spec is silent or unclear, as built
 Each of these is a choice made here, open to change.
@@ -17,6 +17,11 @@ Each of these is a choice made here, open to change.
 - No shooter line bet is needed to roll (the spec says so for solo play; shared tables will need it).
 - A seven-out passes the dice to the next seat. There is no action to pass them by choice.
 - Refill tops a bankroll up to the starting bankroll and never lowers it.
+
+## Many runs
+- A run in a batch gets no refill: it ends when it runs short (spec §5). A bankroll line as a stop rule is not in the batch; the number of throws is.
+- "Money bet" is what was won or lost, so a bet still up at the end is not in it, though its chips are in `end`.
+- How long batches take: [performance.md](performance.md).
 
 ## Strategies
 - What a bet does after a decision, the table maximum and a short bankroll are the spec's §4 and §5.

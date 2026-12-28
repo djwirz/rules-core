@@ -97,3 +97,21 @@ tried Replay on a phone that day and it worked; nothing was timed there.
 - On Render's free instance, the three timings above, and its CPU and build minutes. Its build does
   install the wheel: the live site has run on the core since 2026-12-21.
 - Any delay seen on a phone. Tables have been played there and went well, but nothing was timed.
+
+## Measured for craps many runs
+
+`batch_json`, 1,000 runs of 200 throws each (about 200,000 throws; The 111 makes about a tenth fewer because some runs run short), default table, on the same Intel laptop (1.4 GHz i5), which was doing other work. The range is across the five strategies and a few repeats.
+
+| | 1,000 runs |
+|---|---|
+| native (`cargo run --release -p craps --example time_batch`, one call) | about 1.3 to 3 s |
+| WebAssembly in Node 22 (`node scripts/time_batch.mjs`, calls of 100 runs) | about 1 to 1.5 s |
+
+- A chunk of 100 runs usually took about 0.1 to 0.15 s, now and then 0.3 s. A worker asking for 100 at a time can show progress and cancel.
+- 10,000 runs in WebAssembly took about 10 to 16 s (measured once).
+- `batch_summary_json` took under 10 ms for 1,000 runs and under 0.1 s for 10,000.
+- A comparison plays both strategies, so it takes about twice as long.
+- WebAssembly was the faster one here. The likely reason is the memory allocator, since every bet tried copies the table; this was not checked, and nothing was optimised.
+- The craps `.wasm` grew from about 430 KB to about 580 KB raw, and from about 81 KB to about 101 KB with Brotli.
+
+Not measured: any browser, any worker, and any phone. A phone is likely to be slower than these.
