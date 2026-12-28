@@ -6,7 +6,7 @@ Status: Accepted in PR #1, updated by each slice · Date: 2026-12-21 · Owner: D
 Dan's table games (crapless craps now, Chicago euchre next) each have a working rules engine in Python. Dan chose, on 2026-12-20, as deliberate and over-engineered portfolio work, to write one rules core in Rust instead, with a Python binding for the servers and WebAssembly for the browser later, so there is one backend for the rules (crapless ADR 0011). The games do not need this. The work is judged on how well the port is held to the engine it replaces.
 
 ## 2. Non-goals
-- Anything the games need and the Python engines already do. No new rules, no new bets, no new games' rules (euchre's are euchre's to specify, §14).
+- Anything the games need and the Python engines already do. No new crapless rules or bets. Another game's rules come here only with their own spec and an ADR: craps has them ([ADR 0011](adr/0011-craps-is-its-own-crate.md)); euchre's are euchre's to specify (§14).
 - Speed for its own sake. Nothing is optimised ahead of a measurement (§10).
 - A network service, a database or a UI. The core is a library.
 - Real money, prizes or sales, ever (crapless ADR 0003).
@@ -24,6 +24,8 @@ The core is crapless craps's rules engine, ported: the pure function `apply` ove
 **What decides the rules.** The golden traces in `conformance/` and this spec. How a game plays is crapless's `docs/spec.md` §4. The Python engine was the oracle for the port and was deleted in slice 7 (ADR 0008); where this spec says "oracle" below, it means that engine.
 
 **Not in the core** (it stays in each game's server, Python): the per-seat `view` (what a seat is shown), the "can I roll, pass or refill" answers, request-id de-duplication, timers and the shooter-away rules, who is connected, display names and colours, tokens, the store and the log. ADR 0011 may later move some of these (`view`, `legal`) into the core with euchre, where hidden hands make `view` real; that is a later ADR (§14).
+
+**Craps** (regular craps, added by ADR 0011) is a second set of rules in its own crate. What it does is the craps repo's `docs/spec.md` §4, with [craps.md](craps.md) for what that leaves open. The sections below are about crapless unless they say otherwise; craps has no boundary yet.
 
 ## 5. The boundary
 Four pure functions. Text in, text out (JSON), so a binding crosses once per call. The contract is [core-boundary.md](core-boundary.md); a change to it is an ADR here.
@@ -70,6 +72,7 @@ rules-core/
   Cargo.toml            workspace; rust-toolchain.toml pins the toolchain
   crates/
     crapless/           the game's core: pure Rust, #![forbid(unsafe_code)], no I/O
+    craps/              regular craps, the same rules of purity (ADR 0011)
     (core-common/)      NOT created now: shared event envelope and JSON writer, extracted
                         when euchre starts and a second user exists
   bindings/
@@ -121,6 +124,8 @@ Slices 1–2 are in this repo, 3–4 mostly here, 5–7 touch both repos, 8 is l
 7. **Delete the Python engine (done 2026-12-27; ADR 0008, crapless ADR 0020).** The only step with no switch back. The final golden traces, `core-boundary.md` and `events.md` are here; the exporter and the differential run are gone. Done when crapless runs on the core only and its suite still passes.
 8. **WebAssembly in the page: a replay viewer** (roadmap step 6). Specified in [slice-8-replay.md](slice-8-replay.md), taken as 8a to 8d, with ADR 0009 (how the package ships) and ADR 0010 (panics). Legal moves in the page, also named in the roadmap, are not planned: the server already sends every allowed amount. The crate must already build for `wasm32-unknown-unknown` with `std` only (checked in CI from slice 3 so it does not rot).
 9. **Euchre** (its spec and ADRs, in its own repo first). It decides the shared envelope's second user, `view`, and whether this repo holds both games.
+
+10. **Craps** (the craps spec §9, slice 1; [ADR 0011](adr/0011-craps-is-its-own-crate.md)). **1a (done):** `crates/craps` with pass, don't pass, come, don't come, odds, place and field; done when every bet's exact edge comes out of `apply` and property tests hold that spec's invariants. **1b:** strategies, `observe` and `decide`, seeded dice, a text boundary and a release.
 
 **Later, not numbered:** bot seats at the shared table, decided by the server, with their own spec. They need no WebAssembly.
 
