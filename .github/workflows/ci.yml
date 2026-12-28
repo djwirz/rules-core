@@ -35,8 +35,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - name: The core builds for WebAssembly (std only)
-        run: cargo check -p crapless --target wasm32-unknown-unknown
+      - name: The cores build for WebAssembly (std only)
+        run: cargo check -p crapless -p craps --target wasm32-unknown-unknown
 
   wasm:
     runs-on: ubuntu-latest
