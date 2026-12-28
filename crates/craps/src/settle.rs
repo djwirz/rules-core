@@ -18,6 +18,14 @@ enum Call {
     Moved,
 }
 
+/// The point once `total` has been thrown at `point`.
+pub fn point_after(point: Option<i64>, total: i64) -> Option<i64> {
+    match point {
+        None => POINT_NUMBERS.contains(&total).then_some(total),
+        Some(p) => (total != 7 && total != p).then_some(p),
+    }
+}
+
 /// Decide every bet once, against the table as it stood before the roll.
 pub fn settle_roll(state: &TableState, total: i64) -> Result<Settled, Refusal> {
     let mut settlements = Vec::new();

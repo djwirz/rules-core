@@ -3,6 +3,7 @@
 
 use core_common::json::{Value, parse, write};
 
+use crate::batch;
 use crate::model::{Refusal, TableState};
 use crate::observe::Roll;
 use crate::strategy::Strategy;
@@ -120,5 +121,35 @@ pub fn throw_json(seed: &str, roll_number: u32) -> String {
     answer(|| {
         let (die1, die2) = dice::throw(seed, roll_number)?;
         Ok([("die1", Value::int(die1)), ("die2", Value::int(die2))])
+    })
+}
+
+/// One run of a strategy for each seed, in order. Chunks join: the runs of two calls are the
+/// runs of one call with both lists of seeds.
+pub fn batch_json(strategy: &str, request: &str) -> String {
+    answer(|| {
+        let strategy = strategy_from(strategy)?;
+        let request = wire::request_from_value(&read(request)?)?;
+        let runs = batch::batch(&strategy, &request)?;
+        let runs = runs.iter().map(wire::run_to_value);
+        Ok([("runs", Value::Arr(runs.collect()))])
+    })
+}
+
+/// What a list of runs comes to. `runs` is the list `batch_json` gave, or several joined.
+pub fn batch_summary_json(runs: &str) -> String {
+    answer(|| {
+        let summary = batch::summarize(&wire::runs_from_value(&read(runs)?)?)?;
+        Ok([("summary", wire::summary_to_value(&summary))])
+    })
+}
+
+/// Two lists of runs over the same seeds, so the same dice: what each comes to, and how they
+/// differ seed by seed. The caller gives both the same settings and rolls.
+pub fn compare_json(a: &str, b: &str) -> String {
+    answer(|| {
+        let a = wire::runs_from_value(&read(a)?)?;
+        let b = wire::runs_from_value(&read(b)?)?;
+        Ok(wire::comparison_to_values(&batch::compare(&a, &b)?))
     })
 }

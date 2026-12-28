@@ -8,6 +8,7 @@ use core_common::json::{MAX_SAFE, Value};
 use core_common::read::{array, bad, boolean, exactly, field, int, object, opt_int, string};
 
 use crate::apply::Action;
+use crate::batch::{Comparison, Ended, Request, Run, Spread, Summary};
 use crate::decide::{Capped, Decision, Short, Step, Stop};
 use crate::model::{
     Bet, BetKind, Outcome, POINT_NUMBERS, Refusal, Rejection, Seat, Settlement, TableState,
@@ -503,4 +504,152 @@ pub fn spot_options_to_value(options: &SpotOptions) -> Value {
         ("high", Value::opt_int(options.high)),
         ("removable", Value::Bool(options.removable)),
     ])
+}
+
+// Many runs
+
+pub fn request_from_value(value: &Value) -> Result<Request, Refusal> {
+    let fields = object(value, "a batch request")?;
+    exactly(
+        fields,
+        "a batch request",
+        &["settings", "rolls", "seeds", "curves"],
+    )?;
+    let seeds = array(field(fields, "seeds")?, "seeds")?
+        .iter()
+        .map(|seed| Ok(string(seed, "a seed")?.to_owned()))
+        .collect::<Result<_, Refusal>>()?;
+    Ok(Request {
+        settings: settings_from_value(field(fields, "settings")?)?,
+        rolls: int(field(fields, "rolls")?, "rolls")?,
+        seeds,
+        curves: int(field(fields, "curves")?, "curves")?,
+    })
+}
+
+fn ended_name(ended: Ended) -> &'static str {
+    match ended {
+        Ended::Rolls => "rolls",
+        Ended::Short => "short",
+        Ended::Stop => "stop",
+    }
+}
+
+pub fn run_to_value(run: &Run) -> Value {
+    let curve = run.curve.as_ref().map_or(Value::Null, |curve| {
+        Value::Arr(curve.iter().map(|&n| Value::int(n)).collect())
+    });
+    Value::obj([
+        ("seed", Value::str(&run.seed)),
+        ("ended", Value::str(ended_name(run.ended))),
+        ("rolls", Value::int(run.rolls)),
+        ("start", Value::int(run.start)),
+        ("end", Value::int(run.end)),
+        ("high", Value::int(run.high)),
+        ("low", Value::int(run.low)),
+        ("total_bet", Value::int(run.total_bet)),
+        ("expected_loss_micro", Value::int(run.expected_loss_micro)),
+        ("capped", Value::Bool(run.capped)),
+        ("stop", Value::opt_str(run.stop.as_deref())),
+        ("curve", curve),
+    ])
+}
+
+fn run_from_value(value: &Value) -> Result<Run, Refusal> {
+    let fields = object(value, "a run")?;
+    exactly(
+        fields,
+        "a run",
+        &[
+            "seed",
+            "ended",
+            "rolls",
+            "start",
+            "end",
+            "high",
+            "low",
+            "total_bet",
+            "expected_loss_micro",
+            "capped",
+            "stop",
+            "curve",
+        ],
+    )?;
+    let number = |key: &str| -> Result<i64, Refusal> { Ok(int(field(fields, key)?, key)?) };
+    let name = string(field(fields, "ended")?, "ended")?;
+    let ended = [Ended::Rolls, Ended::Short, Ended::Stop]
+        .into_iter()
+        .find(|&e| ended_name(e) == name)
+        .ok_or_else(|| Refusal::malformed("ended is rolls, short or stop"))?;
+    let stop = match field(fields, "stop")? {
+        Value::Null => None,
+        other => Some(string(other, "stop")?.to_owned()),
+    };
+    let curve = match field(fields, "curve")? {
+        Value::Null => None,
+        other => Some(
+            array(other, "a curve")?
+                .iter()
+                .map(|n| Ok(int(n, "a curve")?))
+                .collect::<Result<_, Refusal>>()?,
+        ),
+    };
+    Ok(Run {
+        seed: string(field(fields, "seed")?, "a seed")?.to_owned(),
+        ended,
+        rolls: number("rolls")?,
+        start: number("start")?,
+        end: number("end")?,
+        high: number("high")?,
+        low: number("low")?,
+        total_bet: number("total_bet")?,
+        expected_loss_micro: number("expected_loss_micro")?,
+        capped: boolean(field(fields, "capped")?, "capped")?,
+        stop,
+        curve,
+    })
+}
+
+pub fn runs_from_value(value: &Value) -> Result<Vec<Run>, Refusal> {
+    array(value, "runs")?.iter().map(run_from_value).collect()
+}
+
+fn spread_to_value(spread: &Spread) -> Value {
+    Value::obj([
+        ("min", Value::int(spread.min)),
+        ("p10", Value::int(spread.p10)),
+        ("p25", Value::int(spread.p25)),
+        ("median", Value::int(spread.median)),
+        ("p75", Value::int(spread.p75)),
+        ("p90", Value::int(spread.p90)),
+        ("max", Value::int(spread.max)),
+        ("total", Value::int(spread.total)),
+    ])
+}
+
+pub fn summary_to_value(summary: &Summary) -> Value {
+    Value::obj([
+        ("runs", Value::int(summary.runs)),
+        ("short", Value::int(summary.short)),
+        ("stopped", Value::int(summary.stopped)),
+        ("capped", Value::int(summary.capped)),
+        ("ahead", Value::int(summary.ahead)),
+        ("end", spread_to_value(&summary.end)),
+        ("total_bet", spread_to_value(&summary.total_bet)),
+        (
+            "expected_loss_micro",
+            spread_to_value(&summary.expected_loss_micro),
+        ),
+    ])
+}
+
+pub fn comparison_to_values(comparison: &Comparison) -> [(&'static str, Value); 6] {
+    [
+        ("a", summary_to_value(&comparison.a)),
+        ("b", summary_to_value(&comparison.b)),
+        ("difference", spread_to_value(&comparison.difference)),
+        ("a_ahead", Value::int(comparison.a_ahead)),
+        ("b_ahead", Value::int(comparison.b_ahead)),
+        ("level", Value::int(comparison.level)),
+    ]
 }

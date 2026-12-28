@@ -2,10 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::{
-    Bet, POINT_NUMBERS, Refusal, Rejection, Seat, Settlement, TableState, add, sub,
-};
-use crate::settle::settle_roll;
+use crate::model::{Bet, Refusal, Rejection, Seat, Settlement, TableState, add, sub};
+use crate::settle::{point_after, settle_roll};
 use crate::spots::{check_change, is_locked, odds_of};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -250,10 +248,7 @@ fn roll(
         });
     }
 
-    let point = match state.point {
-        None => POINT_NUMBERS.contains(&total).then_some(total),
-        Some(p) => (total != 7 && total != p).then_some(p),
-    };
+    let point = point_after(state.point, total);
     // A seven-out passes the dice to the left.
     let shooter = if state.point.is_some() && total == 7 {
         left_of(&state.seats, player)

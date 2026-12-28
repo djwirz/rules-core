@@ -12,6 +12,9 @@ The package is `craps-core`, built by `scripts/build_wasm.sh craps` from `bindin
 | `observe_json(strategy, memory, roll)` | `memory` |
 | `decide_json(strategy, state, player, memory)` | `actions`, `capped`, `short`, `stop` |
 | `throw_json(seed, roll_number)` | `die1`, `die2` |
+| `batch_json(strategy, request)` | `runs` |
+| `batch_summary_json(runs)` | `summary` |
+| `compare_json(runs_a, runs_b)` | `a`, `b`, `difference`, `a_ahead`, `b_ahead`, `level` |
 
 `player` and `seed` are plain text, not JSON. `strategy` is the text of a strategy file. `state`, `memory`, `roll`, `bet` and each action are the objects the core returned or that are described here, passed back with `JSON.stringify`.
 
@@ -62,3 +65,29 @@ Actions: `{type:"join"|"leave"|"refill", player}`, `{type:"set_bet", player, bet
 - `stop`: `null`, or `{code, reason, bet, amount, why}`: a bet the rules refuse as things stand, with `actions` empty. The shipped strategies are tested not to give one from their own bets.
 
 `decide` changes nothing: asking twice gives the same answer.
+
+## Many runs
+Added after `v0.3.0` ([ADR 0014](adr/0014-craps-many-runs.md)); the functions above are unchanged.
+
+```
+request = {settings:{}, rolls:200, seeds:["x-0","x-1"], curves:5}
+```
+All four are required. `rolls` is 1 to 10,000 throws a run, and one call takes at most 10,000 `seeds`, one run each. A seed is what `throw_json` takes. `curves` is how many of the first runs keep their bankroll curve.
+
+A run is what "A game" above gives with that seed, ending early, before a throw, on `short` or `stop`. No refill is made. `runs` is in the order of the seeds:
+
+`{seed, ended, rolls, start, end, high, low, total_bet, expected_loss_micro, capped, stop, curve}`
+
+- `ended`: `rolls`, `short` (it ran short) or `stop` (the rules refused a bet; `stop` is their sentence, else `null`).
+- `rolls`: throws made.
+- `start`, `end`, `high`, `low`: chips, meaning the bankroll and what is on the table together.
+- `total_bet`: the bets won or lost, added up. A push, a return and a move are not counted.
+- `expected_loss_micro`: in **millionths of a chip**; divide by 1,000,000. Each bet in `total_bet` times its house edge. A Come or Don't come bet has one edge whether it was decided travelling or with a number. Odds have none.
+- `capped`: the table maximum cut a bet at least once.
+- `curve`: `null`, or chips at the start and after each throw.
+
+**Chunks.** Ask for any number of seeds at a time, show progress between calls, stop asking to cancel, and join the `runs` lists. The joined list is what one call would give. The core does not choose seeds: keep them to repeat a batch.
+
+`batch_summary_json` takes the joined list and returns `summary`: `runs`, `short`, `stopped`, `capped`, `ahead` (ended with more than it started with), and `end`, `total_bet` and `expected_loss_micro`, each `{min, p10, p25, median, p75, p90, max, total}`. A percentile is the nearest rank, so it is always one run's value (with an even count the median is the lower of the middle two). Divide `total` by `runs` for a mean.
+
+**Comparing.** Call `batch_json` once per strategy with the **same request**: the same seeds are the same dice, roll for roll. `compare_json` takes the two lists and returns each one's summary (`a`, `b`; `total_bet` is the money each had at risk), `difference` (the spread of `a`'s `end` less `b`'s, seed by seed), and how many seeds each ended ahead on. It refuses lists whose seeds or starting chips differ; it cannot see the other settings or `rolls`, so those are the caller's to keep equal. A run that ran short stopped sooner, with less bet.

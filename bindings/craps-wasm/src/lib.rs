@@ -44,3 +44,18 @@ pub fn decide_json(strategy: &str, state: &str, player: &str, memory: &str) -> S
 pub fn throw_json(seed: &str, roll_number: u32) -> String {
     craps::throw_json(seed, roll_number)
 }
+
+#[wasm_bindgen]
+pub fn batch_json(strategy: &str, request: &str) -> String {
+    craps::batch_json(strategy, request)
+}
+
+#[wasm_bindgen]
+pub fn batch_summary_json(runs: &str) -> String {
+    craps::batch_summary_json(runs)
+}
+
+#[wasm_bindgen]
+pub fn compare_json(a: &str, b: &str) -> String {
+    craps::compare_json(a, b)
+}
