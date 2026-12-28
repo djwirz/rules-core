@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::{Bet, BetKind, Outcome, POINT_NUMBERS, Refusal, Settlement, TableState};
-use crate::settings::{FieldPays, lay_odds, place_pays, true_odds};
+use crate::settings::{FieldPays, commission, lay_odds, place_pays, true_odds};
 
 pub struct Settled {
     pub settlements: Vec<Settlement>,
@@ -37,9 +37,12 @@ pub fn settle_roll(state: &TableState, total: i64) -> Result<Settled, Refusal> {
         let Some(call) = decide(state, total, *bet)? else {
             continue;
         };
-        // A winning Place or line bet stays up and only the winnings are collected; every other
+        // A winning Place, Buy, Lay or line bet stays up and only the winnings are collected; every other
         // decided bet, line odds included, comes off the table.
-        let stays = matches!(bet.kind, BetKind::Place | BetKind::Pass | BetKind::DontPass);
+        let stays = matches!(
+            bet.kind,
+            BetKind::Place | BetKind::Buy | BetKind::Lay | BetKind::Pass | BetKind::DontPass
+        );
         let (outcome, paid, returned) = match call {
             Call::Win(pays) => (
                 Outcome::Win,
@@ -64,6 +67,13 @@ pub fn settle_roll(state: &TableState, total: i64) -> Result<Settled, Refusal> {
             }
             _ => {}
         }
+        // With commission on a win this is that commission. With commission on placing, it is for
+        // the next decision of a bet that stays up, taken from the winnings (ADR 0015).
+        let commission = if outcome == Outcome::Win {
+            commission(*bet, amount)
+        } else {
+            0
+        };
         settlements.push(Settlement {
             player: player.clone(),
             bet: *bet,
@@ -71,6 +81,7 @@ pub fn settle_roll(state: &TableState, total: i64) -> Result<Settled, Refusal> {
             amount,
             paid,
             returned,
+            commission,
         });
     }
 
@@ -190,6 +201,22 @@ fn decide(state: &TableState, total: i64, bet: Bet) -> Result<Option<Call>, Refu
                 None
             } else {
                 race(n, 7, pays(place_pays(n))?)
+            }
+        }
+        BetKind::Buy => {
+            let n = number()?;
+            if come_out && !settings.place_on_come_out {
+                None
+            } else {
+                race(n, 7, pays(true_odds(n))?)
+            }
+        }
+        BetKind::Lay => {
+            let n = number()?;
+            if come_out && !settings.dont_come_odds_on_come_out {
+                None
+            } else {
+                race(7, n, pays(lay_odds(n))?)
             }
         }
         BetKind::Field => Some(match total {

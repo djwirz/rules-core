@@ -14,7 +14,7 @@ use crate::model::{
     Bet, BetKind, Outcome, POINT_NUMBERS, Refusal, Rejection, Seat, Settlement, TableState,
 };
 use crate::observe::Roll;
-use crate::settings::{Barred, FieldPays, OddsMultiples, Settings};
+use crate::settings::{Barred, Commission, FieldPays, OddsMultiples, Settings};
 use crate::spots::SpotOptions;
 use crate::strategy::Counters;
 
@@ -31,6 +31,8 @@ impl BetKind {
             BetKind::DontComeOdds => "dont_come_odds",
             BetKind::Place => "place",
             BetKind::Field => "field",
+            BetKind::Buy => "buy",
+            BetKind::Lay => "lay",
         }
     }
 }
@@ -67,6 +69,10 @@ pub fn settings_to_value(s: &Settings) -> Value {
         FieldPays::LasVegas => "las_vegas",
         FieldPays::Pennsylvania => "pennsylvania",
     };
+    let commission = match s.commission {
+        Commission::OnBet => "on_bet",
+        Commission::OnWin => "on_win",
+    };
     Value::obj([
         ("min_bet", Value::int(s.min_bet)),
         ("max_bet", Value::int(s.max_bet)),
@@ -91,6 +97,7 @@ pub fn settings_to_value(s: &Settings) -> Value {
             "dont_come_odds_on_come_out",
             Value::Bool(s.dont_come_odds_on_come_out),
         ),
+        ("commission", Value::str(commission)),
     ])
 }
 
@@ -130,6 +137,13 @@ pub fn settings_from_value(value: &Value) -> Result<Settings, Refusal> {
             "place_on_come_out" => s.place_on_come_out = boolean(v, key)?,
             "come_odds_on_come_out" => s.come_odds_on_come_out = boolean(v, key)?,
             "dont_come_odds_on_come_out" => s.dont_come_odds_on_come_out = boolean(v, key)?,
+            "commission" => {
+                s.commission = match string(v, key)? {
+                    "on_bet" => Commission::OnBet,
+                    "on_win" => Commission::OnWin,
+                    _ => return Err(bad(key, "\"on_bet\" or \"on_win\"").into()),
+                };
+            }
             other => {
                 return Err(Refusal::malformed(format!(
                     "settings has an unknown field \"{other}\""
@@ -178,7 +192,7 @@ pub fn state_to_value(state: &TableState) -> Value {
     ])
 }
 
-const SETTING_NAMES: [&str; 10] = [
+const SETTING_NAMES: [&str; 11] = [
     "min_bet",
     "max_bet",
     "starting_bankroll",
@@ -189,6 +203,7 @@ const SETTING_NAMES: [&str; 10] = [
     "place_on_come_out",
     "come_odds_on_come_out",
     "dont_come_odds_on_come_out",
+    "commission",
 ];
 
 fn at_least(value: &Value, what: &str, low: i64) -> Result<i64, Refusal> {
@@ -376,6 +391,7 @@ pub fn settlement_to_value(s: &Settlement) -> Value {
         ("amount", Value::int(s.amount)),
         ("paid", Value::int(s.paid)),
         ("returned", Value::int(s.returned)),
+        ("commission", Value::int(s.commission)),
     ])
 }
 

@@ -14,8 +14,8 @@ use core_common::json::MAX_SAFE;
 use crate::apply::{Action, apply};
 use crate::decide::decide;
 use crate::dice::throw;
-use crate::edge::house_edge;
-use crate::model::{Bet, Outcome, Refusal, TableState, add, sub};
+use crate::edge::{expected_loss, house_edge};
+use crate::model::{Bet, BetKind, Outcome, Refusal, TableState, add, sub};
 use crate::observe::{Roll, observe, start};
 use crate::settings::Settings;
 use crate::strategy::Strategy;
@@ -161,6 +161,11 @@ fn play(
                 continue;
             }
             run.total_bet = safe(add(run.total_bet, s.amount)?)?;
+            // A Buy or Lay bet's commission is rounded, so its loss goes by the amount.
+            if matches!(s.bet.kind, BetKind::Buy | BetKind::Lay) {
+                loss += expected_loss(&state.settings, s.bet, s.amount)?;
+                continue;
+            }
             let edge = match edges.get(&s.bet) {
                 Some(&edge) => edge,
                 None => {

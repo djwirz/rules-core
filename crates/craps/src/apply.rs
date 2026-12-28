@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::{Bet, Refusal, Rejection, Seat, Settlement, TableState, add, sub};
+use crate::settings::charge;
 use crate::settle::{point_after, settle_roll};
 use crate::spots::{check_change, is_locked, odds_of};
 
@@ -38,12 +39,15 @@ pub enum Action {
 pub struct Applied {
     pub state: TableState,
     pub settlements: Vec<Settlement>,
+    /// The commission this action took from bankrolls, all players together.
+    pub commission: i64,
 }
 
 pub fn apply(state: &TableState, action: &Action) -> Result<Applied, Refusal> {
     let only = |state| Applied {
         state,
         settlements: Vec::new(),
+        commission: 0,
     };
     match action {
         Action::Join { player } => join(state, player).map(only),
@@ -54,7 +58,12 @@ pub fn apply(state: &TableState, action: &Action) -> Result<Applied, Refusal> {
             bet,
             amount,
             roll_number,
-        } => set_bet(state, player, *bet, *amount, *roll_number).map(only),
+        } => {
+            set_bet(state, player, *bet, *amount, *roll_number).map(|(state, commission)| Applied {
+                commission,
+                ..only(state)
+            })
+        }
         Action::Roll {
             player,
             die1,
@@ -160,7 +169,7 @@ fn set_bet(
     bet: Bet,
     amount: i64,
     roll_number: i64,
-) -> Result<TableState, Refusal> {
+) -> Result<(TableState, i64), Refusal> {
     let seat = seated(state, player)?;
     current(state, roll_number)?;
     if !bet.exists() {
@@ -174,7 +183,7 @@ fn set_bet(
     }
     let held = state.bet(player, bet);
     if amount == held {
-        return Ok(state.clone());
+        return Ok((state.clone(), 0));
     }
     if held != 0 && is_locked(state, bet) {
         return Err(Refusal::rule(
@@ -185,7 +194,8 @@ fn set_bet(
     if amount > 0 {
         check_change(state, player, bet, amount)?;
     }
-    let mut cost = sub(amount, held)?;
+    let charged = charge(&state.settings, bet, held, amount);
+    let mut cost = add(sub(amount, held)?, charged)?;
     if cost > seat.bankroll {
         return Err(Refusal::rule(
             Rejection::NotEnoughChips,
@@ -206,11 +216,12 @@ fn set_bet(
         }
     }
     let bankroll = sub(seat.bankroll, cost)?;
-    Ok(TableState {
+    let next = TableState {
         seats: with_bankroll(&state.seats, player, bankroll),
         bets,
         ..state.clone()
-    })
+    };
+    Ok((next, charged))
 }
 
 fn roll(
@@ -237,8 +248,12 @@ fn roll(
     let mut returns: BTreeMap<&str, i64> = BTreeMap::new();
     for s in &settled.settlements {
         let entry = returns.entry(s.player.as_str()).or_insert(0);
-        *entry = add(*entry, add(s.paid, s.returned)?)?;
+        *entry = add(*entry, sub(add(s.paid, s.returned)?, s.commission)?)?;
     }
+    let charged = settled
+        .settlements
+        .iter()
+        .try_fold(0, |sum, s| add(sum, s.commission))?;
     let mut seats = Vec::with_capacity(state.seats.len());
     for seat in &state.seats {
         let back = returns.get(seat.player.as_str()).copied().unwrap_or(0);
@@ -265,5 +280,6 @@ fn roll(
             bets: settled.bets,
         },
         settlements: settled.settlements,
+        commission: charged,
     })
 }

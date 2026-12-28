@@ -21,6 +21,11 @@ pub fn apply_json(state: &str, action: &str) -> String {
 }
 
 #[wasm_bindgen]
+pub fn expected_loss_json(settings: &str, bet: &str, amount: u32) -> String {
+    craps::expected_loss_json(settings, bet, amount)
+}
+
+#[wasm_bindgen]
 pub fn spot_options_json(state: &str, player: &str, bet: &str) -> String {
     craps::spot_options_json(state, player, bet)
 }

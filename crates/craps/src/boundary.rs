@@ -6,11 +6,13 @@ use core_common::json::{Value, parse, write};
 use crate::batch;
 use crate::model::{Refusal, TableState};
 use crate::observe::Roll;
+use crate::settings::MAX_CHIPS;
 use crate::strategy::Strategy;
-use crate::{Action, apply, decide, dice, observe, spot_options, wire};
+use crate::{Action, apply, decide, dice, edge, observe, spot_options, wire};
 
 /// What the rules are, for a saved run (craps ADR 0006). A change to what a bet pays or when,
-/// or to the dice, raises it.
+/// or to the dice, raises it. A new kind of bet or setting that leaves every older run replaying
+/// as it did does not.
 pub const RULES_VERSION: u32 = 1;
 
 fn answer<const N: usize>(
@@ -71,7 +73,26 @@ pub fn apply_json(state: &str, action: &str) -> String {
             ("state", wire::state_to_value(&applied.state)),
             ("settlements", Value::Arr(settlements.collect())),
             ("roll", roll),
+            ("commission", Value::int(applied.commission)),
         ])
+    })
+}
+
+/// What `amount` on a spot is expected to lose each time it is decided, in millionths of a chip,
+/// commission included.
+pub fn expected_loss_json(settings: &str, bet: &str, amount: u32) -> String {
+    answer(|| {
+        let settings = wire::settings_from_value(&read(settings)?)?;
+        settings.check()?;
+        let bet = wire::bet_from_value(&read(bet)?)?;
+        let amount = i64::from(amount);
+        if !(1..=MAX_CHIPS).contains(&amount) {
+            return Err(Refusal::malformed("an amount is 1 to 1000000000 chips"));
+        }
+        let loss = edge::expected_loss(&settings, bet, amount)?;
+        // At most 10^9 chips lost in part, so the millionths fit.
+        let micro = (loss * 1_000_000.0).round() as i64;
+        Ok([("expected_loss_micro", Value::int(micro))])
     })
 }
 

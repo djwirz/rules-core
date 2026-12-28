@@ -5,8 +5,8 @@ mod common;
 use Outcome::{Lose, Moved, Push, Returned, Win};
 use common::*;
 use craps::{
-    Action, Barred, Bet, BetKind, FieldPays, Outcome, POINT_NUMBERS, Refusal, Rejection, Settings,
-    TableState, apply, spot_options,
+    Action, Barred, Bet, BetKind, Commission, FieldPays, Outcome, POINT_NUMBERS, Refusal,
+    Rejection, Settings, TableState, apply, spot_options,
 };
 
 const TOTALS: std::ops::RangeInclusive<i64> = 2..=12;
@@ -482,4 +482,179 @@ fn settings_that_cannot_be_used_are_refused() {
             Err(Refusal::BadSettings(_))
         ));
     }
+}
+
+/// The table and the commission taken for making the chips on `spot` total `amount`.
+fn placing(state: &TableState, spot: Bet, amount: i64) -> (TableState, i64) {
+    let action = Action::SetBet {
+        player: A.to_owned(),
+        bet: spot,
+        amount,
+        roll_number: state.roll_number,
+    };
+    let applied = apply(state, &action).expect("the bet is accepted");
+    (applied.state, applied.commission)
+}
+
+fn on_win() -> TableState {
+    let settings = Settings {
+        commission: Commission::OnWin,
+        ..Settings::default()
+    };
+    table(settings, &[A])
+}
+
+#[test]
+fn buy_and_lay_on_and_off_the_come_out() {
+    // (number, buy amount, buy pays, lay amount, lay pays)
+    for (number, bought, buys, laid, lays) in [
+        (4, 20, 40, 40, 20),
+        (5, 20, 30, 30, 20),
+        (6, 25, 30, 30, 25),
+        (8, 25, 30, 30, 25),
+        (9, 20, 30, 30, 20),
+        (10, 20, 40, 40, 20),
+    ] {
+        let buy = Bet::on(BetKind::Buy, number);
+        let lay = Bet::on(BetKind::Lay, number);
+        let (state, _) = placing(&solo(), buy, bought);
+        let (state, _) = placing(&state, lay, laid);
+        // Off on the come-out: a buy bet. On: a lay bet.
+        let pointed = point_on(&solo(), if number == 6 { 8 } else { 6 });
+        let (on_point, _) = placing(&pointed, buy, bought);
+        let (on_point, _) = placing(&on_point, lay, laid);
+        for total in TOTALS {
+            let lay_call = match total {
+                7 => Some((Win, lays)),
+                t if t == number => Some((Lose, 0)),
+                _ => None,
+            };
+            let buy_call = match total {
+                t if t == number => Some((Win, buys)),
+                7 => Some((Lose, 0)),
+                _ => None,
+            };
+            assert_eq!(on(&on_point, buy, total), buy_call, "buy {number}, {total}");
+            assert_eq!(on(&on_point, lay, total), lay_call, "lay {number}, {total}");
+            assert_eq!(on(&state, buy, total), None, "buy {number} off, {total}");
+            assert_eq!(on(&state, lay, total), lay_call, "lay {number}, {total}");
+        }
+    }
+}
+
+#[test]
+fn the_come_out_settings_move_buy_and_lay() {
+    let settings = Settings {
+        place_on_come_out: true,
+        dont_come_odds_on_come_out: false,
+        ..Settings::default()
+    };
+    let (state, _) = placing(&table(settings, &[A]), Bet::on(BetKind::Buy, 4), 20);
+    let (state, _) = placing(&state, Bet::on(BetKind::Lay, 4), 40);
+    assert_eq!(on(&state, Bet::on(BetKind::Buy, 4), 4), Some((Win, 40)));
+    assert_eq!(on(&state, Bet::on(BetKind::Lay, 4), 7), None);
+}
+
+#[test]
+fn commission_on_placing_is_paid_once_a_decision() {
+    let buy = Bet::on(BetKind::Buy, 4);
+    let pointed = point_on(&solo(), 6);
+    let (state, taken) = placing(&pointed, buy, 40);
+    assert_eq!((taken, bankroll(&state)), (2, 958));
+
+    // A win stays up, and the next decision's commission comes out of it.
+    let won = roll(&state, 4);
+    assert_eq!(won.commission, 2);
+    assert_eq!(won.settlements[0].paid, 80);
+    assert_eq!(bankroll(&won.state), 958 + 80 - 2);
+    assert_eq!(won.state.bet(A, buy), 40);
+
+    // A loss takes the bet; the commission was paid when it was made.
+    let lost = roll(&state, 7);
+    assert_eq!((lost.commission, bankroll(&lost.state)), (0, 958));
+
+    // More chips pay the difference, so parts cost what the whole does; fewer get nothing back.
+    let (more, taken) = placing(&state, buy, 100);
+    assert_eq!((taken, bankroll(&more)), (3, 958 - 63));
+    let (less, taken) = placing(&more, buy, 20);
+    assert_eq!((taken, bankroll(&less)), (0, 958 - 63 + 80));
+    let (down, taken) = placing(&less, buy, 0);
+    assert_eq!((taken, bankroll(&down)), (0, 995));
+}
+
+#[test]
+fn commission_on_a_win_is_paid_only_then() {
+    let buy = Bet::on(BetKind::Buy, 4);
+    let (state, taken) = placing(&point_on(&on_win(), 6), buy, 40);
+    assert_eq!((taken, bankroll(&state)), (0, 960));
+    let won = roll(&state, 4);
+    assert_eq!((won.commission, bankroll(&won.state)), (2, 960 + 78));
+    let lost = roll(&state, 7);
+    assert_eq!((lost.commission, bankroll(&lost.state)), (0, 960));
+}
+
+#[test]
+fn commission_is_whole_chips_rounded_down_and_at_least_one() {
+    for (amount, fee) in [
+        (5, 1),
+        (19, 1),
+        (39, 1),
+        (40, 2),
+        (59, 2),
+        (100, 5),
+        (500, 25),
+    ] {
+        assert_eq!(
+            placing(&solo(), Bet::on(BetKind::Buy, 4), amount).1,
+            fee,
+            "{amount}"
+        );
+    }
+    // A lay is charged on what it can win: half, two thirds or five sixths of it.
+    for (number, amount, fee) in [(4, 78, 1), (4, 80, 2), (5, 60, 2), (6, 48, 2), (6, 498, 20)] {
+        assert_eq!(
+            placing(&solo(), Bet::on(BetKind::Lay, number), amount).1,
+            fee,
+            "{amount}"
+        );
+    }
+}
+
+#[test]
+fn what_buy_and_lay_take() {
+    for (number, buy_step, lay_step) in [(4, 1, 2), (5, 2, 3), (6, 5, 6), (8, 5, 6), (10, 1, 2)] {
+        for (kind, step) in [(BetKind::Buy, buy_step), (BetKind::Lay, lay_step)] {
+            let spot = Bet::on(kind, number);
+            let options = spot_options(&solo(), A, spot).expect("options");
+            assert_eq!(options.step, step, "{spot:?}");
+            if step > 1 {
+                assert_eq!(
+                    refused(&solo(), spot, step * 7 + 1),
+                    Rejection::UnevenAmount
+                );
+            }
+        }
+    }
+    assert_eq!(
+        refused(&solo(), Bet::on(BetKind::Buy, 4), 4),
+        Rejection::BelowMinimum
+    );
+    assert_eq!(
+        refused(&solo(), Bet::on(BetKind::Lay, 4), 502),
+        Rejection::AboveMaximum
+    );
+
+    // The most offered leaves room for the commission: 40 and its 2 fit in 42.
+    let settings = Settings {
+        starting_bankroll: 42,
+        ..Settings::default()
+    };
+    let state = table(settings, &[A]);
+    let spot = Bet::on(BetKind::Buy, 4);
+    assert_eq!(
+        spot_options(&state, A, spot).expect("options").high,
+        Some(40)
+    );
+    assert_eq!(refused(&state, spot, 41), Rejection::NotEnoughChips);
+    assert_eq!(placing(&state, spot, 40).1, 2);
 }

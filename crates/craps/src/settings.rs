@@ -1,7 +1,7 @@
-//! Table settings and the pays. The defaults are the craps spec's §4 table. Hardways and
-//! commission settings arrive with the bets that need them.
+//! Table settings, the pays and the commission. The defaults are the craps spec's §4 table.
+//! Hardways settings arrive with those bets.
 
-use crate::model::Refusal;
+use crate::model::{Bet, BetKind, Refusal};
 
 /// Chip amounts and limits at most this (ADR 0004), so that the sums the rules make fit.
 pub const MAX_CHIPS: i64 = 1_000_000_000;
@@ -33,6 +33,46 @@ impl Barred {
     }
 }
 
+/// When the commission on a Buy or Lay bet is paid. Houses differ (ADR 0015).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Commission {
+    /// As the bet is made, and not returned if it is taken down.
+    OnBet,
+    /// Only when the bet wins.
+    OnWin,
+}
+
+/// Commission is one twentieth, 5%.
+const COMMISSION_PART: i128 = 20;
+
+/// The commission on a Buy or Lay bet of `amount`: 5% of a Buy bet, or of what a Lay bet would
+/// win, in whole chips, rounded down and at least 1. Nothing on other bets or on no chips.
+pub fn commission(bet: Bet, amount: i64) -> i64 {
+    if amount <= 0 {
+        return 0;
+    }
+    let base = match (bet.kind, bet.number.and_then(lay_odds)) {
+        (BetKind::Buy, _) => i128::from(amount),
+        (BetKind::Lay, Some((top, bottom))) => {
+            i128::from(amount) * i128::from(top) / i128::from(bottom)
+        }
+        _ => return 0,
+    };
+    i64::try_from((base / COMMISSION_PART).max(1)).unwrap_or(i64::MAX)
+}
+
+/// What making the chips on a spot go from `held` to `amount` costs in commission now. More
+/// chips pay the difference, so a bet built up in parts pays what it would have in one; fewer
+/// chips get nothing back.
+pub fn charge(settings: &Settings, bet: Bet, held: i64, amount: i64) -> i64 {
+    match settings.commission {
+        Commission::OnBet => commission(bet, amount)
+            .saturating_sub(commission(bet, held))
+            .max(0),
+        Commission::OnWin => 0,
+    }
+}
+
 /// The most odds behind a Pass or Come bet, as multiples of it, by number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OddsMultiples {
@@ -53,9 +93,12 @@ pub struct Settings {
     pub lay_multiple: i64,
     pub field_pays: FieldPays,
     pub barred: Barred,
+    /// Also whether Buy bets work then.
     pub place_on_come_out: bool,
     pub come_odds_on_come_out: bool,
+    /// Also whether Lay bets work then.
     pub dont_come_odds_on_come_out: bool,
+    pub commission: Commission,
 }
 
 impl Default for Settings {
@@ -75,6 +118,7 @@ impl Default for Settings {
             place_on_come_out: false,
             come_odds_on_come_out: false,
             dont_come_odds_on_come_out: true,
+            commission: Commission::OnBet,
         }
     }
 }

@@ -9,7 +9,10 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 
 use common::*;
-use craps::{Barred, Bet, BetKind, FieldPays, Outcome, POINT_NUMBERS, Seat, Settings, TableState};
+use craps::{
+    Action, Barred, Bet, BetKind, Commission, FieldPays, Outcome, POINT_NUMBERS, Seat, Settings,
+    TableState, apply,
+};
 
 const STAKE: i64 = 60; // pays out evenly on every spot
 
@@ -142,7 +145,12 @@ fn expected_net(start: &TableState, followed: Bet) -> Ratio {
                         } else {
                             0
                         };
-                        constant = constant.add(Ratio::new(i128::from(s.paid - lost), 36));
+                        // With commission on placing, what a win takes is for the next decision.
+                        let taken = match state.settings.commission {
+                            Commission::OnBet => 0,
+                            Commission::OnWin => s.commission,
+                        };
+                        constant = constant.add(Ratio::new(i128::from(s.paid - lost - taken), 36));
                         continue;
                     }
                     Some((Outcome::Moved, _)) => next_spot = Bet::on(spot.kind, a + b),
@@ -316,5 +324,65 @@ fn field_on_both_settings() {
         };
         let state = bet(&come_out(settings), Bet::FIELD, STAKE);
         assert_eq!(edge(&state, Bet::FIELD), expected);
+    }
+}
+
+/// A Buy or Lay bet and the commission paid to place it, as a fraction of the bet.
+fn commissioned_at(settings: Settings, spot: Bet, amount: i64) -> (Ratio, TableState) {
+    let before = come_out(settings);
+    let action = Action::SetBet {
+        player: A.to_owned(),
+        bet: spot,
+        amount,
+        roll_number: before.roll_number,
+    };
+    let placed = apply(&before, &action).expect("the bet is accepted");
+    let commission = Ratio::new(i128::from(placed.commission), i128::from(amount));
+    (commission, placed.state)
+}
+
+/// At 600 chips the 5% is whole on every number. Per chip of the bet; published figures for
+/// commission on placing count it as part of the money put down, `fee / (1 + fee)`, which for
+/// buy is 1 in 21 and for lay 1 in 41, 31 and 25 (ADR 0015).
+#[test]
+fn buy_and_lay_on_both_commissions() {
+    for (number, p_buy, p_lay, wins) in [
+        (4, (1, 3), (2, 3), (1, 2)),
+        (5, (2, 5), (3, 5), (2, 3)),
+        (6, (5, 11), (6, 11), (5, 6)),
+        (8, (5, 11), (6, 11), (5, 6)),
+        (9, (2, 5), (3, 5), (2, 3)),
+        (10, (1, 3), (2, 3), (1, 2)),
+    ] {
+        for (kind, p, base) in [(BetKind::Buy, p_buy, (1, 1)), (BetKind::Lay, p_lay, wins)] {
+            let spot = Bet::on(kind, number);
+            // 5% of the chips bought, or of the chips a lay wins.
+            let fee = Ratio::new(1, 20).mul(Ratio::new(base.0, base.1));
+            for working in [false, true] {
+                let settings = Settings {
+                    place_on_come_out: working,
+                    dont_come_odds_on_come_out: working,
+                    max_bet: 1200,
+                    ..roomy()
+                };
+                // On placing: true odds, so the commission is all the bet loses.
+                let amount = 600;
+                let (paid, state) = commissioned_at(settings.clone(), spot, amount);
+                assert_eq!(paid, fee, "{spot:?}");
+                assert_eq!(edge(&state, spot).add(paid), fee, "{spot:?}");
+                // On a win: the same 5%, only as often as the bet wins.
+                let on_win = Settings {
+                    commission: Commission::OnWin,
+                    ..settings
+                };
+                let (paid, state) = commissioned_at(on_win, spot, amount);
+                assert_eq!(paid, Ratio::int(0));
+                assert_eq!(
+                    edge(&state, spot),
+                    fee.mul(Ratio::new(p.0, p.1)),
+                    "{spot:?}"
+                );
+            }
+        }
     }
 }
